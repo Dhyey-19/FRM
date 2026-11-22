@@ -33,8 +33,13 @@ import {
   UploadFile as UploadFileIcon,
   Code as CodeIcon,
   Security as SecurityIcon,
+<<<<<<< HEAD
   SettingsBackupRestore as RestoreIcon,
   WarningAmber as WarningAmberIcon
+=======
+  Restore as RestoreIcon,
+  CloudUpload as CloudUploadIcon
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
 } from '@mui/icons-material';
 import { APP_VERSION } from '../../config/version';
 
@@ -132,12 +137,16 @@ export const SystemStatusCards = ({ status, backupsCount = 0 }) => (
 );
 
 /**
- * MS SQL Server backup snapshot list, create, download, and delete panel.
+ * Database backup snapshot list, create, download, delete, restore, and upload panel.
  */
 export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, onError }) => {
   const [creatingBackup, setCreatingBackup] = useState(false);
   const [backupToDelete, setBackupToDelete] = useState(null);
   const [deletingBackup, setDeletingBackup] = useState(false);
+  const [backupToRestore, setBackupToRestore] = useState(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
+  const [uploadingDb, setUploadingDb] = useState(false);
+  const dbInputRef = useRef(null);
 
   // Restore States
   const fileInputRef = useRef(null);
@@ -248,6 +257,58 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
     }
   };
 
+  const handleRestoreBackup = async () => {
+    if (!backupToRestore) return;
+    try {
+      setRestoringBackup(true);
+      if (onError) onError('');
+      if (onSuccess) onSuccess('');
+      const res = await fetch(`${API_BASE}/system/backups/restore/${encodeURIComponent(backupToRestore)}`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (onSuccess) onSuccess(`✓ ${data.message || 'Database restored successfully!'}`);
+        if (onRefresh) onRefresh();
+      } else if (onError) {
+        onError(data.message || 'Failed to restore database');
+      }
+    } catch (err) {
+      if (onError) onError('Error restoring backup: ' + err.message);
+    } finally {
+      setRestoringBackup(false);
+      setBackupToRestore(null);
+    }
+  };
+
+  const handleUploadAndRestore = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingDb(true);
+      if (onError) onError('');
+      if (onSuccess) onSuccess('');
+      const formData = new FormData();
+      formData.append('dbFile', file);
+      const res = await fetch(`${API_BASE}/system/backups/upload-restore`, {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (onSuccess) onSuccess(`✓ ${data.message || 'Database uploaded and restored successfully!'}`);
+        if (onRefresh) onRefresh();
+      } else if (onError) {
+        onError(data.message || 'Failed to upload and restore database');
+      }
+    } catch (err) {
+      if (onError) onError('Error uploading database: ' + err.message);
+    } finally {
+      setUploadingDb(false);
+      if (dbInputRef.current) dbInputRef.current.value = '';
+    }
+  };
+
   return (
     <>
       <input
@@ -261,6 +322,7 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F3B66' }}>
+<<<<<<< HEAD
             Database Backup & Restore (.bak)
           </Typography>
           <Typography variant="body2" sx={{ color: '#64748b' }}>
@@ -277,13 +339,42 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
             sx={{ fontWeight: 600, textTransform: 'none' }}
           >
             Choose .bak to Restore
+=======
+            Database Backups & Restore
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#64748b' }}>
+            Create full snapshots, download them, restore any previous snapshot, or upload a .db file directly.
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+          <input
+            type="file"
+            ref={dbInputRef}
+            style={{ display: 'none' }}
+            accept=".db,.sqlite,.bak"
+            onChange={handleUploadAndRestore}
+          />
+          <Button
+            variant="outlined"
+            color="primary"
+            startIcon={uploadingDb ? <CircularProgress size={18} color="inherit" /> : <UploadFileIcon />}
+            onClick={() => dbInputRef.current?.click()}
+            disabled={uploadingDb || creatingBackup || restoringBackup}
+            sx={{ fontWeight: 600 }}
+          >
+            {uploadingDb ? 'Uploading & Restoring...' : 'Upload & Restore .db'}
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
           </Button>
           <Button
             variant="contained"
             color="primary"
             startIcon={creatingBackup ? <CircularProgress size={18} color="inherit" /> : <BackupIcon />}
             onClick={handleCreateBackup}
+<<<<<<< HEAD
             disabled={creatingBackup || restoring}
+=======
+            disabled={creatingBackup || uploadingDb || restoringBackup}
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
             sx={{ fontWeight: 600 }}
           >
             {creatingBackup ? 'Creating Backup...' : 'Create Backup Now'}
@@ -315,11 +406,19 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
                 </TableCell>
                 <TableCell align="center">
                   <IconButton
+<<<<<<< HEAD
                     color="warning"
                     size="small"
                     onClick={() => handleSelectExistingBackup(b.filename)}
                     title="Restore Database from this backup"
                     disabled={restoring}
+=======
+                    color="secondary"
+                    size="small"
+                    onClick={() => setBackupToRestore(b.filename)}
+                    title="Restore this backup"
+                    disabled={restoringBackup}
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                   >
                     <RestoreIcon fontSize="small" />
                   </IconButton>
@@ -349,7 +448,11 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
             {backups.length === 0 && !loadingBackups && (
               <TableRow>
                 <TableCell colSpan={7} align="center" sx={{ py: 3, color: '#94a3b8' }}>
+<<<<<<< HEAD
                   No backup files yet. Click "Create Backup Now" or "Choose .bak to Restore" above.
+=======
+                  No backup files yet. Click "Create Backup Now" above to create your first backup snapshot.
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                 </TableCell>
               </TableRow>
             )}
@@ -364,6 +467,7 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
         </Table>
       </TableContainer>
 
+<<<<<<< HEAD
       {/* Restore Confirmation Dialog */}
       <Dialog 
         open={confirmRestoreOpen} 
@@ -409,6 +513,9 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
         </DialogActions>
       </Dialog>
 
+=======
+      {/* Delete Confirmation Dialog */}
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
       <Dialog open={Boolean(backupToDelete)} onClose={() => setBackupToDelete(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700, color: '#dc2626' }}>
           Delete Backup File?
@@ -424,6 +531,34 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
           </Button>
           <Button onClick={handleDeleteBackup} variant="contained" color="error" disabled={deletingBackup}>
             {deletingBackup ? 'Deleting...' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Restore Confirmation Dialog */}
+      <Dialog open={Boolean(backupToRestore)} onClose={() => !restoringBackup && setBackupToRestore(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700, color: '#0F3B66' }}>
+          Restore Database Snapshot?
+        </DialogTitle>
+        <DialogContent dividers>
+          <DialogContentText>
+            Are you sure you want to restore <strong>{backupToRestore}</strong> as the active database?
+            <br /><br />
+            A safety snapshot of the current live database will be created automatically before restoring so no data is ever lost.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setBackupToRestore(null)} color="inherit" disabled={restoringBackup}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleRestoreBackup}
+            variant="contained"
+            color="primary"
+            disabled={restoringBackup}
+            startIcon={restoringBackup ? <CircularProgress size={18} color="inherit" /> : <RestoreIcon />}
+          >
+            {restoringBackup ? 'Restoring...' : 'Yes, Restore'}
           </Button>
         </DialogActions>
       </Dialog>

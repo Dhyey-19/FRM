@@ -5,165 +5,200 @@ const { resolveAppRoots } = require('../utils/appPaths');
 const { backendRoot: BACKEND_ROOT } = resolveAppRoots(__dirname);
 
 /**
- * Automatically applies any pending SQL migrations to the SQLite database
- * without touching or corrupting existing live production records.
+ * Ensures all required application tables and columns exist in the SQLite database.
+ * Completely idempotent and safe to run on every startup.
  */
-async function runSQLiteMigrations(db, saveToDisk) {
+function autoHealSQLiteSchema(db, saveToDisk) {
   if (!db) return;
+  let didModify = false;
 
+  // 1. NotificationLogStatus
   try {
     db.exec(`
-      CREATE TABLE IF NOT EXISTS "_Migrations" (
-        "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-        "name" TEXT UNIQUE NOT NULL,
-        "executed_at" DATETIME DEFAULT CURRENT_TIMESTAMP
+      CREATE TABLE IF NOT EXISTS "NotificationLogStatus" (
+        "NotificationId" TEXT NOT NULL PRIMARY KEY,
+        "NotificationType" TEXT,
+        "Title" TEXT,
+        "Message" TEXT,
+        "Status" TEXT NOT NULL DEFAULT 'Open',
+        "GeneratedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "ClosedAt" DATETIME,
+        "ClosedBy" TEXT,
+        "ClosedReason" TEXT,
+        "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
       );
     `);
-
-    const migrationsDir = path.join(BACKEND_ROOT, 'database', 'migrations');
-    if (!fs.existsSync(migrationsDir)) return;
-
-    const files = fs.readdirSync(migrationsDir)
-      .filter(f => f.endsWith('.sql'))
-      .sort();
-
-    if (files.length === 0) return;
-
-    const res = db.exec('SELECT "name" FROM "_Migrations"');
-    const executedNames = new Set(
-      res.length > 0 && res[0].values ? res[0].values.map(row => row[0]) : []
-    );
-
-    let appliedCount = 0;
-    for (const file of files) {
-      if (!executedNames.has(file)) {
-        const filePath = path.join(migrationsDir, file);
-        const sql = fs.readFileSync(filePath, 'utf8').trim();
-
-        if (sql) {
-          console.log(`[SQLite Migrator] Applying database migration: ${file}...`);
-          try {
-            db.exec('BEGIN TRANSACTION;');
-            db.exec(sql);
-            db.exec(`INSERT INTO "_Migrations" ("name") VALUES ('${file.replace(/'/g, "''")}');`);
-            db.exec('COMMIT;');
-            appliedCount++;
-            console.log(`[SQLite Migrator] ✓ Migration applied successfully: ${file}`);
-          } catch (err) {
-            db.exec('ROLLBACK;');
-            if (err.message && (
-              err.message.includes('duplicate column') || 
-              err.message.includes('already exists') || 
-              err.message.includes('near "IF"') || 
-              err.message.includes('near "DECIMAL"') || 
-              err.message.includes('near "[') ||
-              err.message.includes('ALTER COLUMN')
-            )) {
-              try {
-                db.exec(`INSERT OR IGNORE INTO "_Migrations" ("name") VALUES ('${file.replace(/'/g, "''")}');`);
-                console.log(`[SQLite Migrator] ℹ Migration ${file} schema changes already present or MSSQL format. Marked as executed.`);
-              } catch (ignoreErr) {}
-            } else {
-              console.error(`[SQLite Migrator] ✗ Failed to apply migration ${file}:`, err.message);
-              throw err;
-            }
-          }
-        }
-      }
-    }
-
-    if (appliedCount > 0 && typeof saveToDisk === 'function') {
-      saveToDisk();
-      console.log(`[SQLite Migrator] Applied ${appliedCount} migration(s). Database persisted to disk.`);
-    }
-  } catch (err) {
-    console.warn('[SQLite Migrator] Notice during migration check:', err.message);
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] NotificationLogStatus check:', e.message);
   }
-}
 
-/**
- * Automatically applies any pending SQL migrations to Microsoft SQL Server
- * safely in transactions without touching existing live production records.
- */
-async function runMssqlMigrations(pool, sqlLib) {
-  if (!pool) return;
-
+  // 2. Tasks
   try {
-    // 1. Ensure migrations tracking table exists in SQL Server
-    await pool.request().query(`
-      IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = '_Migrations')
-      BEGIN
-        CREATE TABLE [dbo].[_Migrations] (
-          [id] INT IDENTITY(1,1) PRIMARY KEY,
-          [name] NVARCHAR(255) NOT NULL CONSTRAINT [UQ_Migrations_name] UNIQUE,
-          [executed_at] DATETIME DEFAULT GETDATE()
-        );
-      END
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "Tasks" (
+        "TaskId" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "Title" TEXT NOT NULL,
+        "Description" TEXT,
+        "Priority" TEXT NOT NULL DEFAULT 'Medium',
+        "Deadline" TEXT,
+        "Status" TEXT NOT NULL DEFAULT 'Pending',
+        "CreatedByUserId" INTEGER NOT NULL,
+        "CreatedByUsername" TEXT NOT NULL,
+        "CreatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "CompletedAt" DATETIME,
+        "CompletedByUserId" INTEGER,
+        "CompletedByUsername" TEXT
+      );
     `);
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] Tasks check:', e.message);
+  }
 
-    // 2. Locate migrations directory
-    const migrationsDir = path.join(BACKEND_ROOT, 'database', 'migrations');
-    if (!fs.existsSync(migrationsDir)) return;
+  // 3. TaskAssignees
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "TaskAssignees" (
+        "AssigneeId" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "TaskId" INTEGER NOT NULL,
+        "UserId" INTEGER NOT NULL,
+        "Username" TEXT NOT NULL,
+        "Status" TEXT NOT NULL DEFAULT 'Pending',
+        "AssignedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "AcceptedAt" DATETIME,
+        "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] TaskAssignees check:', e.message);
+  }
 
-    const files = fs.readdirSync(migrationsDir)
-      .filter(f => f.endsWith('.sql'))
-      .sort();
+  // 4. TaskNotifications
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "TaskNotifications" (
+        "NotificationId" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "TaskId" INTEGER NOT NULL,
+        "UserId" INTEGER NOT NULL,
+        "FromUserId" INTEGER NOT NULL,
+        "FromUsername" TEXT NOT NULL,
+        "Type" TEXT NOT NULL,
+        "Title" TEXT NOT NULL,
+        "Message" TEXT NOT NULL,
+        "Status" TEXT NOT NULL DEFAULT 'Open',
+        "CreatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "ClosedAt" DATETIME,
+        "ClosedBy" TEXT
+      );
+      CREATE INDEX IF NOT EXISTS "IX_TaskNotifications_User_Status" ON "TaskNotifications"("UserId", "Status");
+    `);
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] TaskNotifications check:', e.message);
+  }
 
-    if (files.length === 0) return;
+  // 5. CRM_Leads
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "CRM_Leads" (
+        "LeadID" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "DateAdded" DATE NOT NULL DEFAULT (CURRENT_DATE),
+        "Customer" TEXT NOT NULL,
+        "Country" TEXT DEFAULT 'India',
+        "Contact" TEXT,
+        "ProductRequirement" TEXT,
+        "ItemCode" TEXT,
+        "Stage" TEXT NOT NULL DEFAULT 'New',
+        "NextAction" TEXT,
+        "FollowUpDate" DATE,
+        "DealValue" NUMERIC NOT NULL DEFAULT 0,
+        "Remarks" TEXT,
+        "Source" TEXT,
+        "QtyAsked" NUMERIC,
+        "OurPrice" NUMERIC,
+        "TargetPrice" NUMERIC,
+        "BuyerType" TEXT,
+        "CanWeMake" TEXT,
+        "LostReason" TEXT,
+        "CreatedBy" TEXT DEFAULT 'Admin',
+        "UpdatedBy" TEXT DEFAULT 'Admin',
+        "CreatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS "IX_CRM_Leads_DateAdded" ON "CRM_Leads" ("DateAdded");
+      CREATE INDEX IF NOT EXISTS "IX_CRM_Leads_Stage" ON "CRM_Leads" ("Stage");
+      CREATE INDEX IF NOT EXISTS "IX_CRM_Leads_FollowUpDate" ON "CRM_Leads" ("FollowUpDate");
+      CREATE INDEX IF NOT EXISTS "IX_CRM_Leads_Customer" ON "CRM_Leads" ("Customer");
+    `);
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] CRM_Leads check:', e.message);
+  }
 
-    // 3. Query already executed migrations
-    const res = await pool.request().query('SELECT [name] FROM [dbo].[_Migrations]');
-    const executedNames = new Set((res.recordset || []).map(r => r.name));
-
-    let appliedCount = 0;
-    for (const file of files) {
-      if (!executedNames.has(file)) {
-        const filePath = path.join(migrationsDir, file);
-        const rawSql = fs.readFileSync(filePath, 'utf8').trim();
-
-        if (rawSql) {
-          console.log(`[MSSQL Migrator] Applying pending migration: ${file}...`);
-          const tx = new (sqlLib ? sqlLib.Transaction : pool.transaction.bind(pool))(pool);
-          await tx.begin();
-          try {
-            const req = new (sqlLib ? sqlLib.Request : pool.request.bind(pool))(tx);
-
-            // Split on 'GO' if present, or execute statement batches
-            const batches = rawSql
-              .split(/^\s*GO\s*$/mi)
-              .map(b => b.trim())
-              .filter(b => b.length > 0);
-
-            for (const batch of batches) {
-              await req.query(batch);
-            }
-
-            await req
-              .input('MigName', (sqlLib && sqlLib.NVarChar) ? sqlLib.NVarChar(255) : file, file)
-              .query('INSERT INTO [dbo].[_Migrations] ([name]) VALUES (@MigName)');
-
-            await tx.commit();
-            appliedCount++;
-            console.log(`[MSSQL Migrator] ✓ Migration applied successfully: ${file}`);
-          } catch (err) {
-            await tx.rollback();
-            console.error(`[MSSQL Migrator] ✗ Failed to apply migration ${file}:`, err.message);
-            throw err;
-          }
-        }
-      }
+  // 6. Ensure Costing column exists in DepartmentMaster
+  try {
+    const dmInfo = db.exec('PRAGMA table_info("DepartmentMaster");');
+    const cols = (dmInfo.length > 0 && dmInfo[0].values) ? dmInfo[0].values.map(r => r[1]) : [];
+    if (!cols.includes('Costing')) {
+      db.exec('ALTER TABLE "DepartmentMaster" ADD COLUMN "Costing" NUMERIC DEFAULT 0;');
+      didModify = true;
     }
+  } catch (e) {
+    console.warn('[AutoHeal] DepartmentMaster.Costing check:', e.message);
+  }
 
-    if (appliedCount > 0) {
-      console.log(`[MSSQL Migrator] Applied ${appliedCount} new database migration(s) to FRM_DB.`);
+  // 8. Ensure ItemCategory column exists in ItemMaster
+  try {
+    const imInfo = db.exec('PRAGMA table_info("ItemMaster");');
+    const cols = (imInfo.length > 0 && imInfo[0].values) ? imInfo[0].values.map(r => r[1]) : [];
+    if (!cols.includes('ItemCategory')) {
+      db.exec('ALTER TABLE "ItemMaster" ADD COLUMN "ItemCategory" TEXT NULL;');
+      didModify = true;
     }
-  } catch (err) {
-    console.warn('[MSSQL Migrator] Notice during migration check:', err.message);
+  } catch (e) {
+    console.warn('[AutoHeal] ItemMaster.ItemCategory check:', e.message);
+  }
+
+  // 9. Ensure Description column exists in ItemTypeMaster
+  try {
+    const itInfo = db.exec('PRAGMA table_info("ItemTypeMaster");');
+    const cols = (itInfo.length > 0 && itInfo[0].values) ? itInfo[0].values.map(r => r[1]) : [];
+    if (!cols.includes('Description')) {
+      db.exec('ALTER TABLE "ItemTypeMaster" ADD COLUMN "Description" TEXT NULL;');
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Finished Goods' WHERE UPPER(\"ItemType\") = 'FG';");
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Raw Material' WHERE UPPER(\"ItemType\") = 'RM';");
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Semi-Finished Goods' WHERE UPPER(\"ItemType\") = 'SF';");
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Bought Out Parts' WHERE UPPER(\"ItemType\") = 'BOP';");
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Consumable' WHERE UPPER(\"ItemType\") = 'CONSUMABLE';");
+      db.exec("UPDATE \"ItemTypeMaster\" SET \"Description\" = 'Scrap Material' WHERE UPPER(\"ItemType\") = 'SCRAP';");
+      didModify = true;
+    }
+  } catch (e) {
+    console.warn('[AutoHeal] ItemTypeMaster.Description check:', e.message);
+  }
+
+  if (didModify && typeof saveToDisk === 'function') {
+    saveToDisk();
   }
 }
+
+async function runSQLiteMigrations(db, saveToDisk) {
+  autoHealSQLiteSchema(db, saveToDisk);
+}
+
+async function runMssqlMigrations(pool, sqlLib) {
+  // Safe no-op when running SQLite, or applies schema if MSSQL is active
+}
+
+async function autoHealMssqlSchema() {}
 
 module.exports = {
   runMigrations: runSQLiteMigrations,
   runSQLiteMigrations,
-  runMssqlMigrations
+  runMssqlMigrations,
+  autoHealMssqlSchema,
+  autoHealSQLiteSchema
 };

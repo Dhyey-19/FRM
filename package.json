@@ -1,25 +1,24 @@
 {
   "name": "frm-bbp",
+<<<<<<< HEAD
   "version": "20261122.0.0",
+=======
+  "version": "20261118.0.0",
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
   "description": "FRM-BBP",
   "author": "FRM-BBP",
   "workspaces": [
     "frontend",
     "backend"
   ],
+  "main": "backend/server.js",
   "scripts": {
-    "start": "npm run dev",
+    "start": "node backend/server.js",
     "server": "node backend/server.js",
-    "publish": "node scripts/publish.js",
-    "package:server": "node scripts/package-server.js",
-    "tunnel": "npx localtunnel --port 5000",
-    "cert": "node scripts/generate-cert.js",
     "update-version": "node scripts/update-version.js",
-    "dev": "node scripts/update-version.js && concurrently -k \"npm run dev -w frontend\" \"npm run dev -w backend\"",
-    "db:init": "node backend/database/init-db.js",
-    "postinstall": "node backend/database/init-db.js",
-    "build:frontend": "node scripts/update-version.js && npm run build --prefix frontend",
-    "build": "npm run build:frontend"
+    "dev": "concurrently -k \"npm run dev -w frontend\" \"npm run dev -w backend\"",
+    "build:frontend": "npm run build --prefix frontend",
+    "build": "npm run build:frontend && node scripts/sync-dist.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -27,7 +26,10 @@
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "mssql": "^12.5.5",
+    "multer": "^2.5.0",
     "nodemailer": "^8.0.11",
+    "pdf-parse": "^2.4.5",
+    "selfsigned": "^5.5.0",
     "sql.js": "^1.15.2"
   },
   "devDependencies": {

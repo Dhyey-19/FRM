@@ -79,25 +79,89 @@ let currentDbPath = null;
 let inTransaction = false;
 
 function resolveDatabasePath() {
-  const primaryDbPath = path.join(BACKEND_ROOT, 'database', 'FRM-BBP.db');
-  const legacyDbPath = path.join(BACKEND_ROOT, 'database', 'factoryflow.db');
-  const defaultDbPath = fs.existsSync(primaryDbPath) ? primaryDbPath : (fs.existsSync(legacyDbPath) ? legacyDbPath : primaryDbPath);
-  
-  if (process.env.SQLITE_DB_PATH) {
-    if (path.isAbsolute(process.env.SQLITE_DB_PATH)) {
-      return process.env.SQLITE_DB_PATH;
+  // 1. Explicit environment variable override
+  const customPath = process.env.SQLITE_DB_PATH;
+  if (customPath && customPath !== 'backend/database/FRM-BBP.db' && customPath !== 'database/FRM-BBP.db') {
+    if (path.isAbsolute(customPath)) {
+      return customPath;
     }
-    const fromRoot = path.resolve(PROJECT_ROOT, process.env.SQLITE_DB_PATH);
+    const fromRoot = path.resolve(PROJECT_ROOT, customPath);
     if (fs.existsSync(fromRoot)) return fromRoot;
 
-    const fromBackend = path.resolve(BACKEND_ROOT, process.env.SQLITE_DB_PATH);
+    const fromBackend = path.resolve(BACKEND_ROOT, customPath);
     if (fs.existsSync(fromBackend)) return fromBackend;
 
-    const fromCwd = path.resolve(process.cwd(), process.env.SQLITE_DB_PATH);
+    const fromCwd = path.resolve(process.cwd(), customPath);
     if (fs.existsSync(fromCwd)) return fromCwd;
+    return fromRoot;
   }
 
-  return defaultDbPath;
+  // 2. Linux PaaS persistent private storage (GoDaddy Node.js Hosting / Cloud container)
+  if (process.platform === 'linux') {
+    const candidateDirs = [
+      process.env.PERSISTENT_DATA_DIR,
+      '/private/database',
+      '/private',
+      path.join(PROJECT_ROOT, 'public', 'assets', 'data'),
+      path.join(BACKEND_ROOT, 'public', 'assets', 'data'),
+      process.env.HOME ? path.join(process.env.HOME, '.frm-data') : null,
+      '/var/data',
+      '/data'
+    ].filter(Boolean);
+
+    for (const baseDir of candidateDirs) {
+      try {
+        if (!fs.existsSync(baseDir)) {
+          try { fs.mkdirSync(baseDir, { recursive: true }); } catch (e) {}
+        }
+        if (fs.existsSync(baseDir)) {
+          // Verify write permissions
+          const testFile = path.join(baseDir, `.write_test_${Date.now()}`);
+          try {
+            fs.writeFileSync(testFile, 'ok');
+            fs.unlinkSync(testFile);
+          } catch (e) {
+            continue; // Not writable, try next candidate
+          }
+
+          const persistentDbFile = path.join(baseDir, 'FRM-BBP.db');
+          const seedPath = path.join(BACKEND_ROOT, 'database', 'FRM-BBP.db');
+
+          // Seed if missing
+          if (!fs.existsSync(persistentDbFile) && fs.existsSync(seedPath)) {
+            try {
+              fs.copyFileSync(seedPath, persistentDbFile);
+              console.log(`[Database] Seeded initial database to persistent path: ${persistentDbFile}`);
+            } catch (err) {
+              console.warn(`[Database] Could not seed ${persistentDbFile}:`, err.message);
+            }
+          }
+          console.log(`[Database] Using persistent storage at: ${persistentDbFile}`);
+          return persistentDbFile;
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 3. Default local path (Windows development)
+  return path.join(BACKEND_ROOT, 'database', 'FRM-BBP.db');
+}
+
+function resolveBackupDir() {
+  const currentDb = resolveDatabasePath();
+  const dir = path.dirname(currentDb);
+  const backupDir = path.join(dir, 'backups');
+  if (!fs.existsSync(backupDir)) {
+    try { fs.mkdirSync(backupDir, { recursive: true }); } catch (e) {}
+  }
+  return backupDir;
+}
+
+async function reloadDatabase() {
+  if (isMSSQL) return;
+  dbInstance = null;
+  sqlitePoolInstance = null;
+  return await getDatabase();
 }
 
 function saveToDisk() {
@@ -200,6 +264,7 @@ async function getDatabase() {
       return String(val);
     });
 
+<<<<<<< HEAD
     // 5. Register DATEDIFF(part, startStr, endStr)
     dbInstance.create_function('DATEDIFF', (part, startStr, endStr) => {
       if (!startStr || !endStr) return 0;
@@ -220,6 +285,24 @@ async function getDatabase() {
         return Math.floor(diffMs / (1000 * 60));
       } else if (p === 'second' || p === 'ss' || p === 's') {
         return Math.floor(diffMs / 1000);
+=======
+    // 5. Register DATEDIFF(part, start, end)
+    dbInstance.create_function('DATEDIFF', (part, start, end) => {
+      if (!start || !end) return 0;
+      const d1 = new Date(start);
+      const d2 = new Date(end);
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
+      const diffMs = d2.getTime() - d1.getTime();
+      const p = String(part || '').toLowerCase();
+      if (p === 'day' || p === 'd' || p === 'dd') {
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      }
+      if (p === 'month' || p === 'm' || p === 'mm') {
+        return (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+      }
+      if (p === 'year' || p === 'y' || p === 'yy' || p === 'yyyy') {
+        return d2.getFullYear() - d1.getFullYear();
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
       }
       return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     });
@@ -279,17 +362,16 @@ function transformQuery(sqlText) {
   q = q.replace(/\bDATEADD\s*\(\s*([a-zA-Z]+)\s*,/gi, "DATEADD('$1',");
   q = q.replace(/\bDATEDIFF\s*\(\s*([a-zA-Z]+)\s*,/gi, "DATEDIFF('$1',");
 
-  const outputMatch = q.match(/INSERT\s+INTO\s+([^\s(]+)\s*(\([^)]+\))\s*OUTPUT\s+INSERTED\.([^\s(]+(?:\s*,\s*INSERTED\.[^\s(]+)*)\s*VALUES\s*(\([^)]+\))/i);
+  const outputRegex = /\s*OUTPUT\s+INSERTED\.([a-zA-Z0-9_,\s.]+?)\s*(?=\bVALUES\b|\bSELECT\b)/i;
+  const outputMatch = q.match(outputRegex);
   if (outputMatch) {
-    const fullMatch = outputMatch[0];
-    const table = outputMatch[1];
-    const cols = outputMatch[2];
-    const outCols = outputMatch[3].replace(/INSERTED\./gi, '');
-    const vals = outputMatch[4];
-    const returningQuery = `INSERT INTO ${table} ${cols} VALUES ${vals} RETURNING ${outCols}`;
-    q = q.replace(fullMatch, returningQuery);
+    const rawOutCols = outputMatch[1];
+    const cleanOutCols = rawOutCols.replace(/INSERTED\./gi, '').trim();
+    q = q.replace(outputMatch[0], ' ');
+    if (!/\bRETURNING\b/i.test(q)) {
+      q = q.replace(/;\s*$/, '').trim() + ` RETURNING ${cleanOutCols}`;
+    }
   }
-  q = q.replace(/\s*OUTPUT\s+INSERTED\.([a-zA-Z0-9_]+)\s*VALUES/gi, ' VALUES');
 
   q = replaceTopInSubqueries(q);
 
@@ -374,9 +456,15 @@ class SQLiteRequest {
     const params = {};
     for (const [k, v] of Object.entries(this.parameters)) {
       const cleanKey = k.startsWith('@') ? k.slice(1) : k;
-      params['@' + cleanKey] = v;
-      params[':' + cleanKey] = v;
-      params['$' + cleanKey] = v;
+      let safeVal = v;
+      if (safeVal instanceof Date) {
+        safeVal = isNaN(safeVal.getTime()) ? null : safeVal.toISOString().slice(0, 19).replace('T', ' ');
+      } else if (typeof safeVal === 'boolean') {
+        safeVal = safeVal ? 1 : 0;
+      }
+      params['@' + cleanKey] = safeVal;
+      params[':' + cleanKey] = safeVal;
+      params['$' + cleanKey] = safeVal;
     }
 
     let lastRecordset = [];
@@ -525,7 +613,10 @@ if (isMSSQL && nativeMssql) {
         mssqlPool = null;
       }
     },
-    getDatabase: () => null
+    getDatabase: () => null,
+    resolveDatabasePath,
+    resolveBackupDir,
+    reloadDatabase
   };
 } else {
   module.exports = {
@@ -536,6 +627,7 @@ if (isMSSQL && nativeMssql) {
       type: 'sqlite',
       getPath: resolveDatabasePath
     },
+<<<<<<< HEAD
     resetPool: async () => {
       if (dbInstance) {
         try { dbInstance.close(); } catch (_) {}
@@ -544,5 +636,11 @@ if (isMSSQL && nativeMssql) {
       }
     },
     getDatabase
+=======
+    getDatabase,
+    resolveDatabasePath,
+    resolveBackupDir,
+    reloadDatabase
+>>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
   };
 }
