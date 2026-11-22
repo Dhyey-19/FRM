@@ -115,6 +115,35 @@ const InwardEntry = () => {
     }
   };
 
+  const handlePoChange = (e, val) => {
+    setSelectedPiId(val ? val.ID : null);
+    setSelectedPiNo(val ? val.PINO : '');
+    if (val && val.Details && val.Details.length > 0) {
+      const isBlank = gridRows.length === 1 && !gridRows[0].ITEMCODE;
+      if (isBlank) {
+        const newRows = val.Details.map(d => {
+          const pend = parseFloat(d.PENDINGQTY);
+          const qty = (pend > 0 ? pend : parseFloat(d.QUANTITY)) || 0;
+          const rate = parseFloat(d.RATE) || 0;
+          const amt = (qty * rate).toFixed(2);
+          return {
+            ITEMCODE: d.ITEMCODE || '',
+            SUBCODE: d.SUBCODE || '',
+            PIDETAILID: d.ID,
+            GROSSWT: '',
+            NETWT: '',
+            TENPCSWT: '',
+            QUANTITY: String(qty),
+            UNIT: d.UNIT || '',
+            RATE: String(rate || ''),
+            AMOUNT: String(amt || '')
+          };
+        });
+        setGridRows(newRows);
+      }
+    }
+  };
+
   const handleLoadItemsFromPI = () => {
     const selectedPI = piList.find(p => p.ID === selectedPiId);
     if (!selectedPI || !selectedPI.Details || selectedPI.Details.length === 0) return;
@@ -160,11 +189,18 @@ const InwardEntry = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
       const data = await response.json();
       if (response.ok && Array.isArray(data)) {
-        const allowedGroups = ['sundry debtors', 'sundry creditors', 'party', 'vendor'];
         setLedgers(data.filter(l => {
-          if (!l.AccountGroupName) return false;
-          const groupName = l.AccountGroupName.trim().toLowerCase();
-          return allowedGroups.includes(groupName);
+          if (!l) return false;
+          if (!l.AccountGroupName) return true;
+          const gn = l.AccountGroupName.trim().toLowerCase();
+          return (
+            gn.includes('debtor') ||
+            gn.includes('creditor') ||
+            gn.includes('party') ||
+            gn.includes('vendor') ||
+            gn.includes('customer') ||
+            gn.includes('supplier')
+          );
         }));
       }
     } catch (error) {
@@ -936,7 +972,7 @@ const InwardEntry = () => {
                     Inward No
                   </TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>PI Reference</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>PO Reference</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Date</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Ledger</TableCell>
@@ -957,7 +993,7 @@ const InwardEntry = () => {
                     {row.PINO ? (
                       <Chip 
                         size="small" 
-                        label={`PI: ${row.PINO}`}
+                        label={`PO: ${row.PINO}`}
                         color="secondary"
                         variant="outlined"
                         sx={{ fontSize: '0.72rem', height: 22, fontWeight: 700 }}
@@ -1026,59 +1062,105 @@ const InwardEntry = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={3} md={1.2}>
+              <Grid item xs={12} sm={3} md={1}>
                 <FormControlLabel
                   control={<Checkbox checked={bill} onChange={(e) => setBill(e.target.checked)} />}
                   label="Bill"
                 />
               </Grid>
-              <Grid item xs={12} sm={4.5} md={2}>
+              <Grid item xs={12} sm={4} md={2}>
                 <TextField fullWidth label="Inward No" size="small" value={InwardNo} onChange={(e) => setInwardNo(e.target.value)} required />
               </Grid>
-              <Grid item xs={12} sm={4.5} md={2}>
+              <Grid item xs={12} sm={5} md={2}>
                 <TextField fullWidth label="Date" type="date" size="small" value={InwardDate} onChange={(e) => setInwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
-              <Grid item xs={12} sm={6} md={3.8}>
+              <Grid item xs={12} sm={6} md={4}>
                 <Autocomplete
+                  size="small"
                   options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.LedgerName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === ledgerId) || null}
                   onChange={(e, newValue) => handleLedgerChange(newValue ? newValue.Id : null)}
-                  renderInput={(params) => <TextField {...params} label="Supplier / Ledger" size="small" required fullWidth />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Supplier / Ledger"
+                      placeholder="Select Supplier / Vendor"
+                      size="small"
+                      required
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
-                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                  <Autocomplete
-                    options={piList}
-                    getOptionLabel={(option) => option ? `${option.PINO} (${option.Details ? option.Details.length : 0} items)` : ''}
-                    value={piList.find(p => p.ID === selectedPiId) || null}
-                    onChange={(e, val) => {
-                      setSelectedPiId(val ? val.ID : null);
-                      setSelectedPiNo(val ? val.PINO : '');
-                    }}
-                    renderInput={(params) => <TextField {...params} label="Performa Invoice (Optional)" size="small" fullWidth />}
-                    fullWidth
-                    disabled={!ledgerId || piList.length === 0}
-                    slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-                  />
-                  {selectedPiId && (
-                    <Button
-                      variant="contained"
-                      size="small"
-                      color="primary"
-                      onClick={handleLoadItemsFromPI}
-                      sx={{ whiteSpace: 'nowrap', textTransform: 'none', fontWeight: 600, px: 1.5, height: 38 }}
-                      title="Load items from Performa Invoice"
-                    >
-                      Load
-                    </Button>
+                <Autocomplete
+                  size="small"
+                  options={piList}
+                  getOptionLabel={(option) => option ? `${option.PINO} (${option.Details ? option.Details.length : 0} items)` : ''}
+                  isOptionEqualToValue={(option, val) => !val || option?.ID === val?.ID}
+                  value={piList.find(p => p.ID === selectedPiId) || null}
+                  onChange={handlePoChange}
+                  renderInput={(params) => (
+                    <TextField 
+                      {...params} 
+                      label="Purchase Order (PO - Optional)" 
+                      placeholder={ledgerId ? (piList.length > 0 ? "Select PO to convert" : "No active POs") : "Select party first"}
+                      size="small" 
+                      fullWidth 
+                      InputLabelProps={{ shrink: true }}
+                    />
                   )}
-                </Box>
+                  fullWidth
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 220, width: '100%' }}
+                  disabled={!ledgerId || piList.length === 0}
+                />
               </Grid>
             </Grid>
+
+            {selectedPiId && (
+              <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Chip 
+                    label={`Linked PO: ${selectedPiNo || (piList.find(p => p.ID === selectedPiId)?.PINO)}`} 
+                    color="primary" 
+                    size="small" 
+                    sx={{ fontWeight: 600 }}
+                  />
+                  {(() => {
+                    const selPO = piList.find(p => p.ID === selectedPiId);
+                    if (!selPO) return null;
+                    return (
+                      <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.82rem' }}>
+                        {selPO.PIDATE && <>Order Date: <strong>{selPO.PIDATE.split('T')[0]}</strong> | </>}
+                        Total Items: <strong>{selPO.Details ? selPO.Details.length : 0}</strong>
+                        {selPO.STATUS && <> | Status: <strong style={{ color: selPO.STATUS === 'Completed' ? '#16a34a' : '#2563eb' }}>{selPO.STATUS}</strong></>}
+                      </Typography>
+                    );
+                  })()}
+                </Box>
+                <Button 
+                  size="small" 
+                  variant="contained" 
+                  color="primary" 
+                  onClick={handleLoadItemsFromPI}
+                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.5, px: 2, boxShadow: '0 2px 6px rgba(15, 59, 102, 0.2)' }}
+                >
+                  📥 Load Items from Purchase Order
+                </Button>
+              </Box>
+            )}
           </Paper>
 
           {/* Filter by Item Type Bar */}
@@ -1108,7 +1190,7 @@ const InwardEntry = () => {
             <Table stickyHeader size="small" sx={{ minWidth: 850 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, width: '28%' }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '28%', minWidth: 260 }}>Item</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '10%' }}>Gross Wt</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '10%' }}>Net Wt</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '10%' }}>10 Pcs Wt</TableCell>
@@ -1126,8 +1208,9 @@ const InwardEntry = () => {
                     : items;
                   return (
                     <TableRow key={index} sx={{ '& td': { py: 0.5, px: 1 } }}>
-                      <TableCell>
+                      <TableCell sx={{ minWidth: 260 }}>
                         <Autocomplete
+                          size="small"
                           options={filteredItemList}
                           getOptionLabel={(option) => {
                             if (!option) return '';
@@ -1135,11 +1218,14 @@ const InwardEntry = () => {
                             const typeStr = option.ItemType ? ` [${option.ItemType}]` : '';
                             return `${option.ItemCode}${sub} - ${option.ItemName}${typeStr}`;
                           }}
+                          isOptionEqualToValue={(option, val) => !val || (option?.ItemCode === val?.ItemCode && (option?.SubCode || '') === (val?.SubCode || ''))}
                           value={items.find(i => i.ItemCode === row.ITEMCODE && (i.SubCode || '') === (row.SUBCODE || '')) || null}
                           onChange={(e, newValue) => handleItemSelect(index, newValue)}
                           renderInput={(params) => <TextField {...params} placeholder="Select Item" size="small" />}
                           fullWidth
-                          slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                          autoHighlight
+                          openOnFocus
+                          sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
                       <TableCell><TextField type="number" size="small" value={row.GROSSWT} onChange={(e) => handleRowChange(index, 'GROSSWT', e.target.value)} fullWidth /></TableCell>

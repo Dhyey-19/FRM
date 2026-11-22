@@ -955,7 +955,7 @@ const ItemStockLedgerReport = () => {
           </Grid>
 
           {/* Card 2: Opening Stock */}
-          <Grid item xs={12} sm={6} md={2.25}>
+          <Grid item xs={12} sm={6} md={2}>
             <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: '#f8fafc', borderColor: '#e2e8f0', height: '100%' }}>
               <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
                 <Typography variant="caption" sx={{ color: '#475569', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -975,7 +975,7 @@ const ItemStockLedgerReport = () => {
           </Grid>
 
           {/* Card 3: Total Inward / Receipts (+) */}
-          <Grid item xs={12} sm={6} md={2.25}>
+          <Grid item xs={12} sm={6} md={2}>
             <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: '#f0fdf4', borderColor: '#bbf7d0', height: '100%' }}>
               <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -998,7 +998,7 @@ const ItemStockLedgerReport = () => {
           </Grid>
 
           {/* Card 4: Total Outward / Issues (-) */}
-          <Grid item xs={12} sm={6} md={2.25}>
+          <Grid item xs={12} sm={6} md={2}>
             <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: '#fef2f2', borderColor: '#fecaca', height: '100%' }}>
               <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -1021,7 +1021,7 @@ const ItemStockLedgerReport = () => {
           </Grid>
 
           {/* Card 5: Closing Stock Balance */}
-          <Grid item xs={12} sm={6} md={2.25}>
+          <Grid item xs={12} sm={6} md={3}>
             <Card variant="outlined" sx={{ borderRadius: 2, bgcolor: '#eff6ff', borderColor: '#bfdbfe', height: '100%', boxShadow: '0 2px 6px rgba(15,59,102,0.08)' }}>
               <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
                 <Typography variant="caption" sx={{ color: '#1e40af', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -1070,7 +1070,7 @@ const ItemStockLedgerReport = () => {
 
           <Grid container spacing={1.5}>
             {/* Main Stock (Central Store) */}
-            <Grid item xs={12} sm={6} md={3} lg={2.4}>
+            <Grid item xs={12} sm={6} md={3} lg={2}>
               <Box
                 sx={{
                   p: 1.5,
@@ -1110,7 +1110,7 @@ const ItemStockLedgerReport = () => {
             {(ledgerData.stockBifurcation.departmentStocks || []).map(dept => {
               const hasStock = dept.pcs !== 0 || dept.weight !== 0;
               return (
-                <Grid item xs={6} sm={4} md={2.5} lg={2.4} key={dept.deptId}>
+                <Grid item xs={6} sm={4} md={3} lg={2} key={dept.deptId}>
                   <Box
                     sx={{
                       p: 1.5,
@@ -1151,7 +1151,7 @@ const ItemStockLedgerReport = () => {
             })}
 
             {/* Total In Departments (WIP) */}
-            <Grid item xs={12} sm={6} md={3} lg={2.4}>
+            <Grid item xs={12} sm={6} md={3} lg={2}>
               <Box
                 sx={{
                   p: 1.5,

@@ -1086,7 +1086,7 @@ const ItemMaster = () => {
             
             {/* Sourcing Category & Sanitary Item Category */}
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <FormControl fullWidth size="small">
+              <FormControl fullWidth size="small" sx={{ flex: 1 }}>
                 <InputLabel id="item-category-label">Sourcing Category *</InputLabel>
                 <Select
                   labelId="item-category-label"
@@ -1123,6 +1123,7 @@ const ItemMaster = () => {
                 onChange={handleInputChange} 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
                 placeholder="e.g. SS Chain Tube, Health Faucet, Angle Valve"
                 helperText="Product line / sanitary category"
               />
@@ -1138,6 +1139,7 @@ const ItemMaster = () => {
                 fullWidth 
                 size="small" 
                 required
+                sx={{ flex: 1 }}
                 helperText="Primary identifier (e.g. SS16, HF101)"
               />
               <TextField 
@@ -1147,6 +1149,7 @@ const ItemMaster = () => {
                 onChange={handleInputChange} 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
                 placeholder="Variant / Size SubCode (e.g. SS201, 12IN, 1.5M)"
                 helperText="Composite key with Item Code"
               />
@@ -1173,6 +1176,7 @@ const ItemMaster = () => {
                 onChange={handleInputChange} 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
               />
               <TextField 
                 label="Location" 
@@ -1182,6 +1186,7 @@ const ItemMaster = () => {
                 onChange={handleInputChange} 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
               />
             </Box>
             
@@ -1203,6 +1208,7 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
+                sx={{ flex: 1 }}
                 renderInput={(params) => <TextField {...params} label="Item Type" />}
               />
               <Autocomplete
@@ -1216,6 +1222,7 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
+                sx={{ flex: 1 }}
                 renderInput={(params) => <TextField {...params} label="Unit *" required />}
               />
               <Autocomplete
@@ -1229,6 +1236,7 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
+                sx={{ flex: 1 }}
                 renderInput={(params) => <TextField {...params} label="Series Name" />}
               />
             </Box>

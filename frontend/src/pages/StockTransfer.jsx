@@ -659,8 +659,6 @@ const StockTransfer = ({ user }) => {
     }
   };
 
-  const maxDeptLength = departments.length > 0 ? Math.max(...departments.map(d => (d.DeptName || '').length)) : 15;
-
   const unitOptions = dbUnits.length > 0 
     ? Array.from(new Set(['KGS', 'PCS', ...dbUnits.map(u => typeof u === 'string' ? u : u.Unit).filter(Boolean)]))
     : ['KGS', 'PCS', 'NOS', 'MTR', 'SET'];
@@ -732,12 +730,13 @@ const StockTransfer = ({ user }) => {
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon color="action" /></InputAdornment> }}
               sx={{ width: { xs: '100%', sm: 210 } }}
             />
-            <FormControl size="small" sx={{ width: { xs: '100%', sm: 170 } }}>
-              <InputLabel id="from-dept-filter-label">From Department</InputLabel>
+            <FormControl size="small" sx={{ minWidth: 200, width: { xs: '100%', sm: 200 }, bgcolor: '#ffffff', borderRadius: 1 }}>
+              <InputLabel id="from-dept-filter-label" shrink>From Department</InputLabel>
               <Select
                 labelId="from-dept-filter-label"
                 value={fromDeptFilter}
                 label="From Department"
+                notched
                 onChange={(e) => { setFromDeptFilter(e.target.value); setPage(0); }}
               >
                 <MenuItem value=""><em>All From Departments</em></MenuItem>
@@ -746,12 +745,13 @@ const StockTransfer = ({ user }) => {
                 ))}
               </Select>
             </FormControl>
-            <FormControl size="small" sx={{ width: { xs: '100%', sm: 170 } }}>
-              <InputLabel id="to-dept-filter-label">To Department</InputLabel>
+            <FormControl size="small" sx={{ minWidth: 200, width: { xs: '100%', sm: 200 }, bgcolor: '#ffffff', borderRadius: 1 }}>
+              <InputLabel id="to-dept-filter-label" shrink>To Department</InputLabel>
               <Select
                 labelId="to-dept-filter-label"
                 value={toDeptFilter}
                 label="To Department"
+                notched
                 onChange={(e) => { setToDeptFilter(e.target.value); setPage(0); }}
               >
                 <MenuItem value=""><em>All To Departments</em></MenuItem>
@@ -962,9 +962,11 @@ const StockTransfer = ({ user }) => {
               </Grid>
               <Grid item xs={12} sm={3}>
                 <Autocomplete
+                  size="small"
                   options={departments.filter(d => d.DeptID !== toDeptId)}
                   disabled={dialogMode === 'edit'}
-                  getOptionLabel={(option) => option.DeptName || ''}
+                  getOptionLabel={(option) => option?.DeptName || ''}
+                  isOptionEqualToValue={(option, val) => !val || option?.DeptID === val?.DeptID}
                   value={departments.find(d => d.DeptID === fromDeptId) || null}
                   onChange={(e, newValue) => {
                     const newId = newValue ? newValue.DeptID : null;
@@ -984,21 +986,28 @@ const StockTransfer = ({ user }) => {
                     <TextField 
                       {...params} 
                       label="From Department" 
+                      placeholder="Select From Department"
                       size="small" 
                       required 
                       fullWidth 
+                      InputLabelProps={{ shrink: true }}
+                      sx={{ bgcolor: '#ffffff', borderRadius: 1 }}
                       helperText={dialogMode === 'edit' ? "Cannot change dept in edit mode" : ""}
                     />
                   )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 200, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={3}>
                 <Autocomplete
+                  size="small"
                   options={departments.filter(d => d.DeptID !== fromDeptId)}
                   disabled={dialogMode === 'edit'}
-                  getOptionLabel={(option) => option.DeptName || ''}
+                  getOptionLabel={(option) => option?.DeptName || ''}
+                  isOptionEqualToValue={(option, val) => !val || option?.DeptID === val?.DeptID}
                   value={departments.find(d => d.DeptID === toDeptId) || null}
                   onChange={(e, newValue) => {
                     const newId = newValue ? newValue.DeptID : null;
@@ -1013,15 +1022,19 @@ const StockTransfer = ({ user }) => {
                     <TextField 
                       {...params} 
                       label="To Department" 
+                      placeholder="Select To Department"
                       size="small" 
                       required 
                       fullWidth 
+                      InputLabelProps={{ shrink: true }}
+                      sx={{ bgcolor: '#ffffff', borderRadius: 1 }}
                       helperText={dialogMode === 'edit' ? "Cannot change dept in edit mode" : ""}
                     />
                   )}
                   fullWidth
-                  sx={{ minWidth: `${Math.max(20, maxDeptLength) + 6}ch` }}
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 200, width: '100%' }}
                 />
               </Grid>
             </Grid>
@@ -1047,8 +1060,9 @@ const StockTransfer = ({ user }) => {
                     <TableCell align="center" sx={{ fontWeight: 600, color: '#d32f2f', bgcolor: '#fce4e4' }}>OUT</TableCell>
                     <TableCell sx={{ minWidth: 260 }}>
                       <Autocomplete
+                        size="small"
                         options={availableOutItems}
-                        isOptionEqualToValue={(option, value) => option.ItemCode === value.ItemCode && (option.SubCode || '') === (value.SubCode || '')}
+                        isOptionEqualToValue={(option, value) => !value || (option?.ItemCode === value?.ItemCode && (option?.SubCode || '') === (value?.SubCode || ''))}
                         getOptionLabel={(option) => {
                           if (!option) return '';
                           const subStr = option.SubCode ? ` / ${option.SubCode}` : '';
@@ -1059,9 +1073,11 @@ const StockTransfer = ({ user }) => {
                         }}
                         value={availableOutItems.find(i => i.ItemCode === row.ItemCode && (i.SubCode || '') === (row.SubCode || '')) || items.find(i => i.ItemCode === row.ItemCode && (i.SubCode || '') === (row.SubCode || '')) || null}
                         onChange={(e, newValue) => handleOutItemSelect(index, newValue)}
-                        renderInput={(params) => <TextField {...params} placeholder="Out Item" size="small" />}
+                        renderInput={(params) => <TextField {...params} placeholder="Select Out Item" size="small" fullWidth sx={{ bgcolor: '#ffffff', borderRadius: 1 }} />}
                         fullWidth
-                        slotProps={{ paper: { sx: { minWidth: '100%', maxWidth: 350 } } }}
+                        autoHighlight
+                        openOnFocus
+                        sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
                     <TableCell sx={{ width: 140 }}><TextField type="number" size="small" value={row.Pcs} onChange={(e) => handleOutChange(index, 'Pcs', e.target.value)} inputProps={{ style: { textAlign: 'right' } }} fullWidth /></TableCell>
@@ -1088,7 +1104,9 @@ const StockTransfer = ({ user }) => {
                     <TableCell align="center" sx={{ fontWeight: 600, color: '#2e7d32', bgcolor: '#e8f5e9' }}>IN</TableCell>
                     <TableCell sx={{ minWidth: 260 }}>
                       <Autocomplete
+                        size="small"
                         options={items}
+                        isOptionEqualToValue={(option, value) => !value || (option?.ItemCode === value?.ItemCode && (option?.SubCode || '') === (value?.SubCode || ''))}
                         getOptionLabel={(option) => {
                           if (!option) return '';
                           const subStr = option.SubCode ? ` / ${option.SubCode}` : '';
@@ -1096,9 +1114,11 @@ const StockTransfer = ({ user }) => {
                         }}
                         value={items.find(i => i.ItemCode === row.ItemCode && (i.SubCode || '') === (row.SubCode || '')) || null}
                         onChange={(e, newValue) => handleArrayItemSelect(setInItems, inItems, index, newValue)}
-                        renderInput={(params) => <TextField {...params} placeholder="In Item" size="small" />}
+                        renderInput={(params) => <TextField {...params} placeholder="Select In Item" size="small" fullWidth sx={{ bgcolor: '#ffffff', borderRadius: 1 }} />}
                         fullWidth
-                        slotProps={{ paper: { sx: { minWidth: '100%', maxWidth: 350 } } }}
+                        autoHighlight
+                        openOnFocus
+                        sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
                     <TableCell sx={{ width: 140 }}><TextField type="number" size="small" value={row.Pcs} onChange={(e) => handleArrayChange(setInItems, inItems, index, 'Pcs', e.target.value)} inputProps={{ style: { textAlign: 'right' } }} fullWidth /></TableCell>
@@ -1125,13 +1145,17 @@ const StockTransfer = ({ user }) => {
                     <TableCell align="center" sx={{ fontWeight: 600, color: '#ed6c02', bgcolor: '#fff3e0' }}>SCRAP</TableCell>
                     <TableCell sx={{ minWidth: 260 }}>
                       <Autocomplete
+                        size="small"
                         options={items.filter(i => (i.ItemType && i.ItemType.toLowerCase() === 'scrap') || (i.ItemName && i.ItemName.toLowerCase().includes('scrap')))}
+                        isOptionEqualToValue={(option, value) => !value || (option?.ItemCode === value?.ItemCode && (option?.SubCode || '') === (value?.SubCode || ''))}
                         getOptionLabel={(option) => option ? `${option.ItemCode}${option.SubCode ? ` / ${option.SubCode}` : ''} - ${option.ItemName}` : ''}
                         value={items.find(i => i.ItemCode === row.ItemCode && (i.SubCode || '') === (row.SubCode || '')) || null}
                         onChange={(e, newValue) => handleArrayItemSelect(setScrapItems, scrapItems, index, newValue)}
-                        renderInput={(params) => <TextField {...params} placeholder="Scrap Item" size="small" />}
+                        renderInput={(params) => <TextField {...params} placeholder="Select Scrap Item" size="small" fullWidth sx={{ bgcolor: '#ffffff', borderRadius: 1 }} />}
                         fullWidth
-                        slotProps={{ paper: { sx: { minWidth: '100%', maxWidth: 350 } } }}
+                        autoHighlight
+                        openOnFocus
+                        sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
                     <TableCell sx={{ width: 140 }}><TextField type="number" size="small" value={row.Pcs} onChange={(e) => handleArrayChange(setScrapItems, scrapItems, index, 'Pcs', e.target.value)} inputProps={{ style: { textAlign: 'right' } }} fullWidth /></TableCell>

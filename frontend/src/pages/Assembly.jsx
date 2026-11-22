@@ -299,6 +299,8 @@ const Assembly = ({ user }) => {
                     {/* Select Parent Item (Normal dropdown, ~420px width) */}
                     <Grid item xs={12} sm="auto">
                         <Autocomplete
+                            size="small"
+                            openOnFocus
                             options={items.filter(item => {
                                 const t = (item.ItemType || '').trim().toLowerCase();
                                 if (itemTypeFilter.toLowerCase() === 'finished') {
@@ -342,17 +344,13 @@ const Assembly = ({ user }) => {
                             slotProps={{
                                 paper: {
                                     sx: {
-                                        minWidth: '100%',
-                                        width: 'max-content',
-                                        maxWidth: '95vw',
                                         borderRadius: 2,
                                         boxShadow: '0 8px 24px rgba(0,0,0,0.15)'
                                     }
                                 }
                             }}
                             sx={{ 
-                                width: { xs: '100%', sm: 360, md: 420 },
-                                minWidth: { sm: 320 }
+                                width: { xs: '100%', sm: 360, md: 420 }
                             }}
                             autoHighlight
                         />

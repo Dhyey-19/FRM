@@ -76,7 +76,6 @@ const PendingPOReport = () => {
     items: []
   });
   const [fulfillmentSearch, setFulfillmentSearch] = useState('');
-  const [fulfillmentCategory, setFulfillmentCategory] = useState('All');
   const [fulfillmentShortfallOnly, setFulfillmentShortfallOnly] = useState(false);
   const [selectedFulfillmentKeys, setSelectedFulfillmentKeys] = useState([]);
   const [orderQuantities, setOrderQuantities] = useState({});
@@ -137,9 +136,6 @@ const PendingPOReport = () => {
     setFulfillmentLoading(true);
     try {
       const params = new URLSearchParams();
-      if (fulfillmentCategory && fulfillmentCategory !== 'All') {
-        params.append('category', fulfillmentCategory);
-      }
       if (fulfillmentSearch.trim()) {
         params.append('search', fulfillmentSearch.trim());
       }
@@ -219,7 +215,7 @@ const PendingPOReport = () => {
     if (activeTab === 3) {
       fetchFulfillmentReport();
     }
-  }, [activeTab, fulfillmentCategory, fulfillmentShortfallOnly]);
+  }, [activeTab, fulfillmentShortfallOnly]);
 
   const handleTabChange = (e, val) => {
     setActiveTab(val);
@@ -614,12 +610,11 @@ const PendingPOReport = () => {
       });
     } else {
       // Tab 3: Fulfillment & Missing Stock Table
-      const tableColumns = ['Item Code', 'SubCode', 'Item Name', 'Category', 'Unit', 'PO Demand', 'Stock in Hand', 'In-Pipeline PI', 'Missing Qty', 'Status', 'Rate', 'Shortfall Value'];
+      const tableColumns = ['Item Code', 'SubCode', 'Item Name', 'Unit', 'PO Demand', 'Stock in Hand', 'In-Pipeline PI', 'Missing Qty', 'Status', 'Rate', 'Shortfall Value'];
       const tableRows = filteredFulfillmentItems.map(i => [
         i.ItemCode,
         i.SubCode || '-',
         i.ItemName,
-        i.Category,
         i.Unit,
         parseFloat(i.TotalPOPendingQty || 0).toFixed(2),
         parseFloat(i.StockInHand || 0).toFixed(2),
@@ -721,13 +716,12 @@ const PendingPOReport = () => {
         csvContent += row.join(',') + '\n';
       });
     } else {
-      csvContent += 'Item Code,SubCode,Item Name,Category,Unit,PO Demand,Stock in Hand,Pending PI Qty,Missing Qty,Status,Costing,Estimated Shortfall Value,Associated POs,Associated PIs\n';
+      csvContent += 'Item Code,SubCode,Item Name,Unit,PO Demand,Stock in Hand,Pending PI Qty,Missing Qty,Status,Costing,Estimated Shortfall Value,Associated POs,Associated PIs\n';
       filteredFulfillmentItems.forEach(i => {
         const row = [
           `"${i.ItemCode || ''}"`,
           `"${i.SubCode || ''}"`,
           `"${i.ItemName || ''}"`,
-          `"${i.Category || ''}"`,
           i.Unit || '',
           i.TotalPOPendingQty || 0,
           i.StockInHand || 0,
@@ -829,7 +823,7 @@ const PendingPOReport = () => {
       {/* KPI Cards: Dynamic depending on tab */}
       {activeTab !== 3 ? (
         <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }}>
             <Card sx={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #3b82f6' }}>
               <CardContent sx={{ p: 2 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
@@ -845,7 +839,7 @@ const PendingPOReport = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }}>
             <Card sx={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #6366f1' }}>
               <CardContent sx={{ p: 2 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
@@ -861,7 +855,7 @@ const PendingPOReport = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }}>
             <Card sx={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #10b981' }}>
               <CardContent sx={{ p: 2 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
@@ -877,7 +871,7 @@ const PendingPOReport = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }}>
             <Card sx={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #f59e0b' }}>
               <CardContent sx={{ p: 2 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
@@ -893,7 +887,7 @@ const PendingPOReport = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2.4}>
+          <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }}>
             <Card sx={{ borderRadius: 2, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #ef4444' }}>
               <CardContent sx={{ p: 2 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
@@ -1033,7 +1027,6 @@ const PendingPOReport = () => {
                 onChange={(e, val) => setSelectedLedgerId(val ? val.Id : null)}
                 renderInput={(params) => <TextField {...params} placeholder="All Parties / Customers" size="small" />}
                 sx={{ width: { xs: '100%', sm: 240 } }}
-                slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
               />
 
               <TextField
@@ -1077,20 +1070,6 @@ const PendingPOReport = () => {
                 InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon color="action" fontSize="small" /></InputAdornment> }}
                 sx={{ width: { xs: '100%', sm: 260 } }}
               />
-
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Category</InputLabel>
-                <Select
-                  value={fulfillmentCategory}
-                  label="Category"
-                  onChange={(e) => setFulfillmentCategory(e.target.value)}
-                >
-                  <MenuItem value="All">All Categories</MenuItem>
-                  <MenuItem value="SubContract">Sub-Contract</MenuItem>
-                  <MenuItem value="Inhouse">Inhouse</MenuItem>
-                  <MenuItem value="BOP">BOP</MenuItem>
-                </Select>
-              </FormControl>
 
               <FormControlLabel
                 control={
@@ -1526,7 +1505,6 @@ const PendingPOReport = () => {
                       </TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Item Code & SubCode</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Item Description</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Category</TableCell>
                       <TableCell sx={{ fontWeight: 700 }} align="right">PO Demand</TableCell>
                       <TableCell sx={{ fontWeight: 700 }} align="right">Stock in Hand</TableCell>
                       <TableCell sx={{ fontWeight: 700 }} align="right">Pending PI Qty</TableCell>
@@ -1587,16 +1565,6 @@ const PendingPOReport = () => {
                                   {row.AssociatedPOs ? (row.AssociatedPOs.length > 30 ? row.AssociatedPOs.substring(0, 30) + '...' : row.AssociatedPOs) : '-'}
                                 </Typography>
                               </Tooltip>
-                            </TableCell>
-
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                label={row.Category === 'SubContract' ? 'Sub-Contract' : row.Category}
-                                variant="outlined"
-                                color={row.Category === 'SubContract' ? 'warning' : row.Category === 'BOP' ? 'secondary' : 'default'}
-                                sx={{ height: 20, fontSize: '0.7rem' }}
-                              />
                             </TableCell>
 
                             <TableCell align="right">
@@ -1830,7 +1798,6 @@ const PendingPOReport = () => {
                   onChange={(e, val) => setPiVendorId(val ? val.Id : null)}
                   renderInput={(params) => <TextField {...params} label="Select Supplier / Vendor" size="small" required fullWidth />}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
                 />
               </Grid>
 

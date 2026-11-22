@@ -90,14 +90,17 @@ exports.updateItemType = async (req, res) => {
         UPDATE ItemTypeMaster 
         SET ItemType = @NewItemType, Description = @Description 
         WHERE ItemType = @OldItemType;
-
-        IF @OldItemType <> @NewItemType
-        BEGIN
-          UPDATE ItemMaster SET ItemType = @NewItemType WHERE ItemType = @OldItemType;
-        END
       `);
 
     if (result.rowsAffected[0] === 0) return res.status(404).json({ message: 'Item Type not found' });
+
+    if (id !== cleanCode) {
+      await pool.request()
+        .input('OldItemType', sql.VarChar(15), id)
+        .input('NewItemType', sql.VarChar(15), cleanCode)
+        .query(`UPDATE ItemMaster SET ItemType = @NewItemType WHERE ItemType = @OldItemType;`);
+    }
+
     res.json({ message: 'Item Type updated successfully' });
   } catch (error) {
     console.error('Error updating item type:', error);

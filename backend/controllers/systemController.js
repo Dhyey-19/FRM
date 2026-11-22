@@ -305,6 +305,103 @@ exports.deleteBackup = async (req, res) => {
   }
 };
 
+// POST /api/system/restore and POST /api/system/restore-upload
+exports.restoreBackup = async (req, res) => {
+  try {
+    ensureBackupDir();
+    const filename = req.file ? req.file.filename : (req.body?.filename ? path.basename(req.body.filename) : null);
+    if (!filename) {
+      return res.status(400).json({ message: 'No backup file specified to restore.' });
+    }
+
+    const backupPath = path.join(BACKUP_DIR, filename);
+    if (!fs.existsSync(backupPath)) {
+      return res.status(404).json({ message: `Backup file "${filename}" not found on server.` });
+    }
+
+    const isMSSQL = config.type === 'mssql';
+
+    if (isMSSQL) {
+      const dbName = config.database || 'FRM_DB';
+      const mssqlModule = require('mssql');
+      const mssqlMasterConfig = {
+        user: process.env.DB_USER || 'sa',
+        password: process.env.DB_PASSWORD || '',
+        server: process.env.DB_SERVER || 'localhost',
+        database: 'master',
+        port: parseInt(process.env.DB_PORT || '1433', 10),
+        options: {
+          encrypt: process.env.DB_ENCRYPT === 'true',
+          trustServerCertificate: process.env.DB_TRUST_SERVER_CERTIFICATE !== 'false',
+          enableArithAbort: true
+        }
+      };
+
+      console.log(`[Database Restore] Connecting to master database to restore [${dbName}] from ${backupPath}...`);
+      const masterPool = await mssqlModule.connect(mssqlMasterConfig);
+      try {
+        await masterPool.request().query(`
+          ALTER DATABASE [${dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+          RESTORE DATABASE [${dbName}] FROM DISK = '${backupPath.replace(/'/g, "''")}' WITH REPLACE;
+          ALTER DATABASE [${dbName}] SET MULTI_USER;
+        `);
+        console.log(`[Database Restore] Successfully restored [${dbName}] from ${backupPath}!`);
+      } finally {
+        try { await masterPool.close(); } catch (_) {}
+      }
+
+      // Reconnect/reset pool
+      const { resetPool } = require('../config/db');
+      if (typeof resetPool === 'function') {
+        await resetPool();
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: `Database [${dbName}] restored successfully from ${filename}`,
+        filename
+      });
+    } else {
+      // SQLite restore
+      const primarySqlite = path.join(BACKEND_ROOT, 'database', 'FRM-BBP.db');
+      const legacySqlite = path.join(BACKEND_ROOT, 'database', 'factoryflow.db');
+      const targetSqlite = fs.existsSync(primarySqlite) ? primarySqlite : (fs.existsSync(legacySqlite) ? legacySqlite : primarySqlite);
+
+      // Verify header if it's a SQLite database
+      const buffer = Buffer.alloc(16);
+      const fd = fs.openSync(backupPath, 'r');
+      fs.readSync(fd, buffer, 0, 16, 0);
+      fs.closeSync(fd);
+      const header = buffer.toString('utf8');
+
+      if (!header.startsWith('SQLite format 3')) {
+        return res.status(400).json({
+          message: `The file "${filename}" is a Microsoft SQL Server .bak file. The application is currently running in local SQLite mode (DB_TYPE=sqlite). Please switch to MSSQL mode to restore this .bak file into SQL Server.`
+        });
+      }
+
+      const { resetPool } = require('../config/db');
+      if (typeof resetPool === 'function') {
+        await resetPool();
+      }
+
+      fs.copyFileSync(backupPath, targetSqlite);
+
+      // Reconnect
+      await connectDB();
+
+      return res.status(200).json({
+        success: true,
+        message: `Database restored successfully from ${filename}`,
+        filename
+      });
+    }
+  } catch (error) {
+    console.error('Error restoring backup:', error);
+    res.status(500).json({ message: 'Database restore failed: ' + error.message });
+  }
+};
+
 // POST /api/system/upload-update
 exports.uploadAndApplyUpdate = async (req, res) => {
   const uploadedFile = req.file;

@@ -1,23 +1,44 @@
 const { sql, connectDB } = require('../config/db');
 
-// Ensure PaymentQR table exists in MSSQL
+// Ensure PaymentQR table exists in MSSQL / SQLite
 async function ensureTable(pool) {
-  await pool.request().query(`
-    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PaymentQR')
-    BEGIN
-      CREATE TABLE [dbo].[PaymentQR] (
-        [Id] INT IDENTITY(1,1) PRIMARY KEY,
-        [Label] NVARCHAR(100) NOT NULL,
-        [UpiId] NVARCHAR(100) NOT NULL,
-        [PayeeName] NVARCHAR(100) NULL,
-        [BankName] NVARCHAR(100) NULL,
-        [AccountNo] NVARCHAR(50) NULL,
-        [IFSC] NVARCHAR(20) NULL,
-        [IsPrimary] BIT DEFAULT 0,
-        [CreatedAt] DATETIME DEFAULT GETDATE()
-      );
-    END
-  `);
+  try {
+    const isSqlite = !pool.config || pool.config.type === 'sqlite' || typeof pool.config.getPath === 'function';
+    if (isSqlite) {
+      await pool.request().query(`
+        CREATE TABLE IF NOT EXISTS [PaymentQR] (
+          [Id] INTEGER PRIMARY KEY AUTOINCREMENT,
+          [Label] NVARCHAR(100) NOT NULL,
+          [UpiId] NVARCHAR(100) NOT NULL,
+          [PayeeName] NVARCHAR(100) NULL,
+          [BankName] NVARCHAR(100) NULL,
+          [AccountNo] NVARCHAR(50) NULL,
+          [IFSC] NVARCHAR(20) NULL,
+          [IsPrimary] BIT DEFAULT 0,
+          [CreatedAt] DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+    } else {
+      await pool.request().query(`
+        IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PaymentQR')
+        BEGIN
+          CREATE TABLE [dbo].[PaymentQR] (
+            [Id] INT IDENTITY(1,1) PRIMARY KEY,
+            [Label] NVARCHAR(100) NOT NULL,
+            [UpiId] NVARCHAR(100) NOT NULL,
+            [PayeeName] NVARCHAR(100) NULL,
+            [BankName] NVARCHAR(100) NULL,
+            [AccountNo] NVARCHAR(50) NULL,
+            [IFSC] NVARCHAR(20) NULL,
+            [IsPrimary] BIT DEFAULT 0,
+            [CreatedAt] DATETIME DEFAULT GETDATE()
+          );
+        END
+      `);
+    }
+  } catch (err) {
+    console.warn('Notice ensuring PaymentQR table:', err.message);
+  }
 }
 
 // GET /api/payment-qr

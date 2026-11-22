@@ -76,7 +76,7 @@ const Settings = () => {
     ];
     if (isAdmin) {
       base.push(
-        { id: 'backups', label: 'Backups (SQL & Excel)', icon: <BackupIcon fontSize="small" /> },
+        { id: 'backups', label: 'Backup & Restore', icon: <BackupIcon fontSize="small" /> },
         { id: 'updates', label: 'App Updates', icon: <UpdateIcon fontSize="small" /> },
         { id: 'license', label: 'License & Activation', icon: <LicenseIcon fontSize="small" /> }
       );

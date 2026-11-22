@@ -238,7 +238,11 @@ exports.saveConfig = async (req, res) => {
       marginsJson = typeof data.MarginsJson === 'string' ? data.MarginsJson : JSON.stringify(data.MarginsJson);
     }
 
-    await pool.request()
+    const existingCheck = await pool.request()
+      .input('CheckConfigKey', sql.NVarChar(50), 'DEFAULT')
+      .query('SELECT 1 FROM [ItemCostingConfig] WHERE [ConfigKey] = @CheckConfigKey');
+
+    const configReq = pool.request()
       .input('ConfigKey', sql.NVarChar(50), 'DEFAULT')
       .input('PipeRatePerMeter', sql.Decimal(12, 4), pipeRate)
       .input('BrassRatePerKg', sql.Decimal(12, 4), brassRate)
@@ -259,51 +263,51 @@ exports.saveConfig = async (req, res) => {
       .input('WasherRate', sql.Decimal(12, 4), washerRate)
       .input('LabourRate', sql.Decimal(12, 4), labourRate)
       .input('PackingRate', sql.Decimal(12, 4), packingRate)
-      .input('MarginsJson', sql.NVarChar(sql.MAX), marginsJson)
-      .query(`
-        IF EXISTS (SELECT 1 FROM [ItemCostingConfig] WHERE [ConfigKey] = @ConfigKey)
-        BEGIN
-          UPDATE [ItemCostingConfig] SET
-            [PipeRatePerMeter] = @PipeRatePerMeter,
-            [BrassRatePerKg] = @BrassRatePerKg,
-            [HcpPipeRatePerMeter] = @HcpPipeRatePerMeter,
-            [NylonInsertRate] = @NylonInsertRate,
-            [NylonNutRate] = @NylonNutRate,
-            [SS201NutRate] = @SS201NutRate,
-            [SS304NutRate] = @SS304NutRate,
-            [SSInnerRate] = @SSInnerRate,
-            [BrassInsertConv] = @BrassInsertConv,
-            [BrassInsertWeight] = @BrassInsertWeight,
-            [BrassNutNConv] = @BrassNutNConv,
-            [BrassNutNWeight] = @BrassNutNWeight,
-            [BrassNutPCConv] = @BrassNutPCConv,
-            [BrassNutPCWeight] = @BrassNutPCWeight,
-            [CapRate] = @CapRate,
-            [KeyRate] = @KeyRate,
-            [WasherRate] = @WasherRate,
-            [LabourRate] = @LabourRate,
-            [PackingRate] = @PackingRate,
-            [MarginsJson] = @MarginsJson,
-            [UpdatedAt] = GETDATE()
-          WHERE [ConfigKey] = @ConfigKey;
-        END
-        ELSE
-        BEGIN
-          INSERT INTO [ItemCostingConfig] (
-            [ConfigKey], [PipeRatePerMeter], [BrassRatePerKg], [HcpPipeRatePerMeter],
-            [NylonInsertRate], [NylonNutRate], [SS201NutRate], [SS304NutRate], [SSInnerRate],
-            [BrassInsertConv], [BrassInsertWeight], [BrassNutNConv], [BrassNutNWeight],
-            [BrassNutPCConv], [BrassNutPCWeight], [CapRate], [KeyRate], [WasherRate],
-            [LabourRate], [PackingRate], [MarginsJson]
-          ) VALUES (
-            @ConfigKey, @PipeRatePerMeter, @BrassRatePerKg, @HcpPipeRatePerMeter,
-            @NylonInsertRate, @NylonNutRate, @SS201NutRate, @SS304NutRate, @SSInnerRate,
-            @BrassInsertConv, @BrassInsertWeight, @BrassNutNConv, @BrassNutNWeight,
-            @BrassNutPCConv, @BrassNutPCWeight, @CapRate, @KeyRate, @WasherRate,
-            @LabourRate, @PackingRate, @MarginsJson
-          );
-        END
+      .input('MarginsJson', sql.NVarChar(sql.MAX), marginsJson);
+
+    if (existingCheck.recordset && existingCheck.recordset.length > 0) {
+      await configReq.query(`
+        UPDATE [ItemCostingConfig] SET
+          [PipeRatePerMeter] = @PipeRatePerMeter,
+          [BrassRatePerKg] = @BrassRatePerKg,
+          [HcpPipeRatePerMeter] = @HcpPipeRatePerMeter,
+          [NylonInsertRate] = @NylonInsertRate,
+          [NylonNutRate] = @NylonNutRate,
+          [SS201NutRate] = @SS201NutRate,
+          [SS304NutRate] = @SS304NutRate,
+          [SSInnerRate] = @SSInnerRate,
+          [BrassInsertConv] = @BrassInsertConv,
+          [BrassInsertWeight] = @BrassInsertWeight,
+          [BrassNutNConv] = @BrassNutNConv,
+          [BrassNutNWeight] = @BrassNutNWeight,
+          [BrassNutPCConv] = @BrassNutPCConv,
+          [BrassNutPCWeight] = @BrassNutPCWeight,
+          [CapRate] = @CapRate,
+          [KeyRate] = @KeyRate,
+          [WasherRate] = @WasherRate,
+          [LabourRate] = @LabourRate,
+          [PackingRate] = @PackingRate,
+          [MarginsJson] = @MarginsJson,
+          [UpdatedAt] = GETDATE()
+        WHERE [ConfigKey] = @ConfigKey
       `);
+    } else {
+      await configReq.query(`
+        INSERT INTO [ItemCostingConfig] (
+          [ConfigKey], [PipeRatePerMeter], [BrassRatePerKg], [HcpPipeRatePerMeter],
+          [NylonInsertRate], [NylonNutRate], [SS201NutRate], [SS304NutRate], [SSInnerRate],
+          [BrassInsertConv], [BrassInsertWeight], [BrassNutNConv], [BrassNutNWeight],
+          [BrassNutPCConv], [BrassNutPCWeight], [CapRate], [KeyRate], [WasherRate],
+          [LabourRate], [PackingRate], [MarginsJson]
+        ) VALUES (
+          @ConfigKey, @PipeRatePerMeter, @BrassRatePerKg, @HcpPipeRatePerMeter,
+          @NylonInsertRate, @NylonNutRate, @SS201NutRate, @SS304NutRate, @SSInnerRate,
+          @BrassInsertConv, @BrassInsertWeight, @BrassNutNConv, @BrassNutNWeight,
+          @BrassNutPCConv, @BrassNutPCWeight, @CapRate, @KeyRate, @WasherRate,
+          @LabourRate, @PackingRate, @MarginsJson
+        )
+      `);
+    }
 
     const currentConfig = {
       PipeRatePerMeter: pipeRate,

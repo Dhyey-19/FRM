@@ -537,22 +537,151 @@ html, body, #root {
   }
 }
 
-/* Autocomplete popper and popover max-width on mobile */
+/* ============================================================
+   GLOBAL DROPDOWN SIZING (MUI Autocomplete, Select, Menu, Popover)
+   Dropdown width stays within required form field / container length
+   Crisp borders, rich shadow, high-contrast visibility
+   ============================================================ */
+
+/* Autocomplete popper: keeps dropdown bounded within screen / container */
 .MuiAutocomplete-popper {
-  max-width: calc(100vw - 16px) !important;
+  max-width: calc(100vw - 32px) !important;
   box-sizing: border-box !important;
+  z-index: 1500 !important;
 }
 
+/* Autocomplete paper: clean containment, crisp border, visible elevation */
+.MuiAutocomplete-popper .MuiAutocomplete-paper,
 .MuiAutocomplete-paper {
   max-width: 100% !important;
   box-sizing: border-box !important;
-  word-break: break-word !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
 }
 
+/* Autocomplete listbox & options: clean wrapping, high contrast text */
+.MuiAutocomplete-listbox {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 4px 0 !important;
+  background-color: #ffffff !important;
+}
+
+.MuiAutocomplete-listbox .MuiAutocomplete-option {
+  white-space: normal !important;
+  word-break: break-word !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  line-height: 1.4 !important;
+  padding: 8px 12px !important;
+  font-size: 0.85rem !important;
+  color: #0f172a !important;
+  transition: background-color 0.15s ease;
+}
+
+.MuiAutocomplete-listbox .MuiAutocomplete-option:hover,
+.MuiAutocomplete-listbox .MuiAutocomplete-option.Mui-focused {
+  background-color: #f1f5f9 !important;
+  color: #0F3B66 !important;
+}
+
+.MuiAutocomplete-listbox .MuiAutocomplete-option[aria-selected="true"] {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+  font-weight: 600 !important;
+}
+
+/* Dropdown arrow icons (chevrons) prominent and visible */
+.MuiAutocomplete-popupIndicator,
+.MuiSelect-icon {
+  color: #0F3B66 !important;
+  opacity: 0.85 !important;
+}
+
+.MuiAutocomplete-popupIndicator:hover,
+.MuiSelect-icon:hover {
+  opacity: 1 !important;
+}
+
+/* Clear, crisp outlines on all input fields and combo boxes */
+.MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline {
+  border-color: #cbd5e1;
+}
+
+.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: #0F3B66;
+}
+
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #0F3B66;
+  border-width: 2px;
+}
+
+.MuiSelect-select {
+  color: #0f172a !important;
+  font-weight: 500;
+}
+
+.MuiAutocomplete-clearIndicator {
+  color: #64748b !important;
+  opacity: 0.75 !important;
+}
+
+.MuiAutocomplete-clearIndicator:hover {
+  opacity: 1 !important;
+  color: #dc2626 !important;
+}
+
+/* Select, Menu, Popover: fit cleanly within container / form area with rich elevation */
 .MuiMenu-paper,
 .MuiPopover-paper {
-  max-width: calc(100vw - 16px) !important;
+  max-width: calc(100vw - 32px) !important;
   box-sizing: border-box !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 8px !important;
+}
+
+.MuiMenu-list {
+  box-sizing: border-box !important;
+  padding: 4px 0 !important;
+}
+
+.MuiMenu-list .MuiMenuItem-root {
+  white-space: normal !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+  line-height: 1.4 !important;
+  padding: 8px 12px !important;
+  font-size: 0.85rem !important;
+  color: #0f172a !important;
+}
+
+.MuiMenu-list .MuiMenuItem-root:hover,
+.MuiMenu-list .MuiMenuItem-root.Mui-selected {
+  background-color: #f1f5f9 !important;
+  color: #0F3B66 !important;
+}
+
+.MuiMenu-list .MuiMenuItem-root.Mui-selected {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+  font-weight: 600 !important;
+}
+
+/* Mobile responsive constraint: ensure it fits within viewport */
+@media (max-width: 600px) {
+  .MuiAutocomplete-popper,
+  .MuiAutocomplete-popper .MuiAutocomplete-paper,
+  .MuiAutocomplete-paper,
+  .MuiMenu-paper,
+  .MuiPopover-paper {
+    max-width: calc(100vw - 16px) !important;
+  }
 }
 
 /* Clean Custom Scrollbar for Desktop & PWA */

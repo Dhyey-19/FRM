@@ -889,7 +889,7 @@ const VoucherEntry = ({ user }) => {
               <TableHead>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700, width: '12%' }}>Mode</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '20%' }}>Ledger Name</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '20%', minWidth: 260 }}>Ledger Name</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '12%' }}>Amount</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '15%' }}>Through</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '15%' }}>Remarks</TableCell>
@@ -913,10 +913,12 @@ const VoucherEntry = ({ user }) => {
                           </Select>
                         </FormControl>
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ minWidth: 260 }}>
                         <Autocomplete
+                          size="small"
                           options={getFilteredLedgers(row.Mode)}
                           getOptionLabel={(option) => option.LedgerName || ''}
+                          isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                           value={ledgers.find(l => l.Id === row.LedgerId) || null}
                           onChange={(e, newValue) => handleRowChange(index, 'LedgerId', newValue ? newValue.Id : null)}
                           renderOption={(props, option) => (
@@ -935,6 +937,9 @@ const VoucherEntry = ({ user }) => {
                           )}
                           renderInput={(params) => <TextField {...params} placeholder="Select Ledger" size="small" />}
                           fullWidth
+                          autoHighlight
+                          openOnFocus
+                          sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
                       <TableCell>

@@ -74,9 +74,8 @@ export const MENU_STRUCTURE = [
     icon: <TransactionIcon />,
     children: [
       { title: 'Sales CRM / Leads', path: '/dashboard/crm', icon: <TrendingUpIcon /> },
-      { title: 'Sales Funnel Dashboard', path: '/dashboard/sales-dashboard', icon: <ReportsIcon /> },
       { title: 'Purchase Order', path: '/dashboard/purchase-orders', icon: <POIcon /> },
-      { title: 'Performa Invoice', path: '/dashboard/performa-invoices', icon: <PIIcon /> },
+      { title: 'Sales Order', path: '/dashboard/sales-orders', icon: <PIIcon /> },
       { title: 'Purchase', path: '/dashboard/inwards', icon: <ListIcon /> },
       { title: 'Sales', path: '/dashboard/outwards', icon: <ListIcon /> },
       { title: 'Sub-Contract', path: '/dashboard/subcontract', icon: <ListIcon /> },
@@ -138,7 +137,6 @@ export const MENU_STRUCTURE = [
       {
         groupTitle: 'Purchase & Sales Log',
         children: [
-          { title: 'Sales Funnel Dashboard', path: '/dashboard/sales-dashboard', icon: <ReportsIcon fontSize="small" /> },
           { title: 'Pending PO Report', path: '/dashboard/reports/pending-po', icon: <ReportsIcon fontSize="small" /> },
           { title: 'Inward Log', path: '/dashboard/reports/inward', icon: <ReportsIcon fontSize="small" /> },
           { title: 'Outward Log', path: '/dashboard/reports/outward', icon: <ReportsIcon fontSize="small" /> },

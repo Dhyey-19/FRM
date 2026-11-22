@@ -470,18 +470,31 @@ const StockJournal = ({ user }) => {
                             </Select>
                         </FormControl>
                     </Grid>
-                    <Grid item xs={12} sm={3.5}>
+                    <Grid item xs={12} sm={4}>
                         <Autocomplete
+                            size="small"
                             fullWidth
                             options={items}
                             getOptionLabel={(option) => option ? `${option.ItemCode}${option.SubCode ? ` / ${option.SubCode}` : ''} - ${option.ItemName}` : ''}
+                            isOptionEqualToValue={(option, val) => !val || (option?.ItemCode === val?.ItemCode && (option?.SubCode || '') === (val?.SubCode || ''))}
                             value={selectedItem}
                             onChange={(e, newValue) => setSelectedItem(newValue)}
-                            renderInput={(params) => <TextField {...params} label="Select Item" size="small" required />}
-                            slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                            renderInput={(params) => (
+                                <TextField 
+                                    {...params} 
+                                    label="Select Item" 
+                                    placeholder="Select Item" 
+                                    size="small" 
+                                    required 
+                                    InputLabelProps={{ shrink: true }}
+                                />
+                            )}
+                            autoHighlight
+                            openOnFocus
+                            sx={{ minWidth: 260, width: '100%' }}
                         />
                     </Grid>
-                    <Grid item xs={12} sm={1.5}>
+                    <Grid item xs={12} sm={1}>
                         <TextField
                             fullWidth
                             label="Quantity"

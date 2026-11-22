@@ -128,11 +128,18 @@ const PurchaseOrder = () => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          const allowedGroups = ['sundry debtors', 'sundry creditors', 'party', 'customer', 'vendor'];
           setLedgers(data.filter(l => {
+            if (!l) return false;
             if (!l.AccountGroupName) return true;
             const gn = l.AccountGroupName.trim().toLowerCase();
-            return allowedGroups.some(g => gn.includes(g));
+            return (
+              gn.includes('debtor') ||
+              gn.includes('creditor') ||
+              gn.includes('party') ||
+              gn.includes('vendor') ||
+              gn.includes('customer') ||
+              gn.includes('supplier')
+            );
           }));
         }
       }
@@ -741,12 +748,12 @@ const PurchaseOrder = () => {
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 59, 102);
-    doc.text('PURCHASE ORDER', 196, 20, { align: 'right' });
+    doc.text('SALES ORDER', 196, 20, { align: 'right' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(50);
-    doc.text(`PO No: ${order.PONO}`, 196, 25, { align: 'right' });
+    doc.text(`SO No: ${order.PONO}`, 196, 25, { align: 'right' });
     const orderDateFormatted = order.PODATE ? new Date(order.PODATE).toLocaleDateString('en-GB') : '-';
     doc.text(`Date: ${orderDateFormatted}`, 196, 29, { align: 'right' });
     if (order.DELIVERYDATE) {
@@ -888,10 +895,10 @@ const PurchaseOrder = () => {
           </Box>
           <Box>
             <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66' }}>
-              Purchase Orders
+              Sales Orders (Customer Orders)
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Record and manage purchase orders from customers with automated Sales deductions
+              Record and manage sales orders from customers with automated Sales deductions
             </Typography>
           </Box>
         </Box>
@@ -921,7 +928,7 @@ const PurchaseOrder = () => {
             disabled={!hasAddPermission()}
             sx={{ backgroundColor: '#0F3B66', textTransform: 'none', fontWeight: 600, '&:hover': { backgroundColor: '#0c2f52' } }}
           >
-            New Purchase Order
+            New Sales Order
           </Button>
         </Box>
       </Box>
@@ -931,7 +938,7 @@ const PurchaseOrder = () => {
         <Toolbar sx={{ pl: { sm: 2 }, pr: { xs: 1, sm: 2 }, py: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1.5, bgcolor: '#ffffff', borderBottom: '1px solid #f1f5f9' }}>
           <TextField
             size="small"
-            placeholder="Search PO No, Customer..."
+            placeholder="Search SO No, Customer..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon color="action" fontSize="small" /></InputAdornment> }}
@@ -1005,8 +1012,8 @@ const PurchaseOrder = () => {
           <Table size="small" sx={{ minWidth: 900 }}>
             <TableHead sx={{ backgroundColor: '#f8fafc' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PO Number</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PO Date</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>SO Number</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>SO Date</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Delivery Date</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Customer / Party</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }} align="right">Items</TableCell>
@@ -1133,7 +1140,7 @@ const PurchaseOrder = () => {
               {filteredOrders.length === 0 && !loading && (
                 <TableRow>
                   <TableCell colSpan={11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                    No purchase orders found matching the criteria.
+                    No sales orders found matching the criteria.
                   </TableCell>
                 </TableRow>
               )}
@@ -1161,7 +1168,7 @@ const PurchaseOrder = () => {
       >
         <DialogTitle sx={{ backgroundColor: '#0F3B66', color: 'white', py: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            {editingId ? `Edit Purchase Order (${poNo})` : 'New Purchase Order'}
+            {editingId ? `Edit Sales Order (${poNo})` : 'New Sales Order'}
           </Typography>
         </DialogTitle>
         <DialogContent sx={{ p: 2.5, backgroundColor: '#f8fafc' }}>
@@ -1170,26 +1177,54 @@ const PurchaseOrder = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={12} sm={6} md={2}>
                 <TextField
                   fullWidth
                   size="small"
-                  label="PO Number"
+                  label="SO Number"
                   value={poNo}
                   onChange={(e) => setPoNo(e.target.value)}
                   required
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={12} sm={6} md={2}>
                 <TextField
                   fullWidth
                   size="small"
                   type="date"
-                  label="PO Date"
+                  label="SO Date"
                   value={poDate}
                   onChange={(e) => setPoDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
                   required
+                />
+              </Grid>
+              <Grid item xs={12} sm={6} md={5}>
+                <Autocomplete
+                  size="small"
+                  options={ledgers}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.LedgerName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
+                  value={ledgers.find(l => l.Id === ledgerId) || null}
+                  onChange={(e, val) => setLedgerId(val ? val.Id : null)}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Customer / Party"
+                      placeholder="Select Customer / Party"
+                      size="small"
+                      required
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  )}
+                  fullWidth
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
@@ -1201,17 +1236,6 @@ const PurchaseOrder = () => {
                   value={deliveryDate}
                   onChange={(e) => setDeliveryDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={3}>
-                <Autocomplete
-                  options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
-                  value={ledgers.find(l => l.Id === ledgerId) || null}
-                  onChange={(e, val) => setLedgerId(val ? val.Id : null)}
-                  renderInput={(params) => <TextField {...params} label="Customer / Party" size="small" required fullWidth />}
-                  fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
                 />
               </Grid>
               <Grid item xs={12}>
@@ -1264,7 +1288,7 @@ const PurchaseOrder = () => {
                     onClick={handleOpenShortageModal}
                     sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 1.5, boxShadow: '0 2px 6px rgba(217, 119, 6, 0.3)' }}
                   >
-                    ⚡ Create Performa Invoice ({shortageAnalysis.length} Missing)
+                    ⚡ Create Purchase Order ({shortageAnalysis.length} Missing)
                   </Button>
                 }
                 sx={{ mb: 2, bgcolor: '#fffbeb', borderColor: '#fde68a', alignItems: 'center' }}
@@ -1281,10 +1305,10 @@ const PurchaseOrder = () => {
             )}
 
             <TableContainer sx={{ maxHeight: '35vh' }}>
-              <Table size="small" stickyHeader>
+              <Table size="small" stickyHeader sx={{ minWidth: 850 }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700, width: '32%' }}>Item (Code / SubCode / Name)</TableCell>
+                    <TableCell sx={{ fontWeight: 700, width: '32%', minWidth: 260 }}>Item (Code / SubCode / Name)</TableCell>
                     <TableCell sx={{ fontWeight: 700, width: '10%' }} align="right">Quantity</TableCell>
                     <TableCell sx={{ fontWeight: 700, width: '22%' }} align="center">Stock & Shortage</TableCell>
                     <TableCell sx={{ fontWeight: 700, width: '8%' }}>Unit</TableCell>
@@ -1308,7 +1332,7 @@ const PurchaseOrder = () => {
 
                     return (
                       <TableRow key={idx}>
-                        <TableCell>
+                        <TableCell sx={{ minWidth: 260 }}>
                           <Autocomplete
                             size="small"
                             options={items}
@@ -1317,11 +1341,14 @@ const PurchaseOrder = () => {
                               const sub = option.SubCode ? ` (${option.SubCode})` : '';
                               return `${option.ItemCode}${sub} - ${option.ItemName}`;
                             }}
+                            isOptionEqualToValue={(option, val) => !val || (option?.ItemCode === val?.ItemCode && (option?.SubCode || '') === (val?.SubCode || ''))}
                             value={selectedItem || null}
                             onChange={(e, val) => handleItemSelect(idx, val)}
                             renderInput={(params) => <TextField {...params} placeholder="Select Item" size="small" fullWidth />}
                             fullWidth
-                            slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                            autoHighlight
+                            openOnFocus
+                            sx={{ minWidth: 260, width: '100%' }}
                           />
                         </TableCell>
                         <TableCell align="right">
@@ -1595,7 +1622,7 @@ const PurchaseOrder = () => {
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
         onConfirm={handleDeleteConfirm}
-        itemName={`Purchase Order ${orderToDelete?.PONO || ''}`}
+        itemName={`Sales Order ${orderToDelete?.PONO || ''}`}
       />
 
       {/* PDF Preview Modal */}
@@ -1603,7 +1630,7 @@ const PurchaseOrder = () => {
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         pdfUrl={previewUrl}
-        title="Purchase Order PDF"
+        title="Sales Order PDF"
       />
 
       {/* PO Fulfillment & Missing Stock Analysis Modal */}
@@ -1674,7 +1701,7 @@ const PurchaseOrder = () => {
                 <TextField
                   fullWidth
                   size="small"
-                  label="Performa Invoice No"
+                  label="Purchase Order No (PO)"
                   value={poFulfillmentPiNo}
                   onChange={(e) => setPoFulfillmentPiNo(e.target.value)}
                   required
@@ -1682,13 +1709,17 @@ const PurchaseOrder = () => {
               </Grid>
               <Grid item xs={12} sm={6}>
                 <Autocomplete
+                  size="small"
                   options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
+                  getOptionLabel={(option) => option?.LedgerName || ''}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === poFulfillmentVendorId) || null}
                   onChange={(e, val) => setPoFulfillmentVendorId(val ? val.Id : null)}
-                  renderInput={(params) => <TextField {...params} label="Select Supplier / Vendor" size="small" required fullWidth />}
+                  renderInput={(params) => <TextField {...params} label="Select Supplier / Vendor" placeholder="Select Vendor" size="small" required fullWidth InputLabelProps={{ shrink: true }} />}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -1949,7 +1980,7 @@ const PurchaseOrder = () => {
               startIcon={poFulfillmentSavingPI ? <CircularProgress size={16} /> : <PIIcon />}
               sx={{ fontWeight: 700, textTransform: 'none', px: 2.5 }}
             >
-              {poFulfillmentSavingPI ? 'Generating PI...' : `Generate Proforma Invoice (${poFulfillmentSelectedKeys.length})`}
+              {poFulfillmentSavingPI ? 'Generating PO...' : `Generate Purchase Order (${poFulfillmentSelectedKeys.length})`}
             </Button>
           </Box>
         </DialogActions>

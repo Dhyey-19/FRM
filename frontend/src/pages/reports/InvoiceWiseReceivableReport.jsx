@@ -649,7 +649,7 @@ const InvoiceWiseReceivableReport = () => {
           ].map(b => {
             const isSelected = agingFilter === b.id;
             return (
-              <Grid item xs={12} sm={6} md={2.4} key={b.id}>
+              <Grid item xs={12} sm={6} md sx={{ minWidth: 160 }} key={b.id}>
                 <Card 
                   onClick={() => setAgingFilter(prev => prev === b.id ? 'all' : b.id)}
                   sx={{ 

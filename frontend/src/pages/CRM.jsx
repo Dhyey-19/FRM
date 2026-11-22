@@ -60,7 +60,10 @@ import {
   MoreVert as MoreVertIcon,
   MonetizationOn as MonetizationOnIcon,
   Timeline as TimelineIcon,
-  ArrowDropDown as ArrowDropDownIcon
+  ArrowDropDown as ArrowDropDownIcon,
+  Business as BusinessIcon,
+  Inventory2 as InventoryIcon,
+  TrackChanges as TrackChangesIcon
 } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -101,6 +104,29 @@ const STATUS_BADGES = {
   '✅ WON': { label: '✅ WON', bg: '#dcfce7', text: '#15803d', border: '#86efac' },
   '❌ LOST': { label: '❌ LOST', bg: '#fef2f2', text: '#b91c1c', border: '#fecaca' }
 };
+
+const COMMON_COUNTRIES = [
+  'India', 'United States', 'United Arab Emirates', 'Germany', 'United Kingdom',
+  'Canada', 'Australia', 'Singapore', 'Saudi Arabia', 'France', 'Italy',
+  'Netherlands', 'South Africa', 'Oman', 'Qatar', 'Kuwait'
+];
+
+const COMMON_SOURCES = [
+  'IndiaMART', 'TradeIndia', 'Direct Inquiry', 'Phone Call', 'Email',
+  'Website', 'Referral / Existing Customer', 'Exhibition / Trade Fair',
+  'LinkedIn', 'WhatsApp', 'Other'
+];
+
+const COMMON_BUYER_TYPES = [
+  'Manufacturer', 'Trader / Wholesaler', 'OEM / Tier-1 Supplier',
+  'End User', 'Exporter', 'EPC / Turnkey Contractor', 'Government / PSU'
+];
+
+const COMMON_FEASIBILITY = [
+  'Yes (Standard Catalog Item)', 'Yes (Custom Specs / Tooling Needed)',
+  'Under Technical Review', 'Sample Feasibility Testing',
+  'No (Capacity Constrained)', 'No (Out of Manufacturing Scope)'
+];
 
 const INITIAL_FORM_DATA = {
   DateAdded: new Date().toISOString().split('T')[0],
@@ -325,6 +351,26 @@ const CRM = ({ initialTab = 0 }) => {
     });
     setEditLeadId(lead.LeadID);
     setDialogOpen(true);
+  };
+
+  // Commercials Auto-Compute
+  const handleCommercialChange = (field, value) => {
+    setFormData(prev => {
+      const updated = { ...prev, [field]: value };
+      const qty = parseFloat(field === 'QtyAsked' ? value : updated.QtyAsked) || 0;
+      const ourP = parseFloat(field === 'OurPrice' ? value : updated.OurPrice) || 0;
+      const targetP = parseFloat(field === 'TargetPrice' ? value : updated.TargetPrice) || 0;
+      const effectivePrice = ourP > 0 ? ourP : targetP;
+
+      const oldQty = parseFloat(prev.QtyAsked) || 0;
+      const oldP = parseFloat(prev.OurPrice || prev.TargetPrice) || 0;
+      const wasAutoComputed = !prev.DealValue || (oldQty > 0 && oldP > 0 && parseFloat(prev.DealValue) === (oldQty * oldP));
+
+      if (field !== 'DealValue' && wasAutoComputed && qty > 0 && effectivePrice > 0) {
+        updated.DealValue = (qty * effectivePrice).toFixed(2);
+      }
+      return updated;
+    });
   };
 
   // Save Form (Create / Update)
@@ -961,12 +1007,13 @@ const CRM = ({ initialTab = 0 }) => {
                 />
               </Grid>
 
-              <Grid item xs={6} sm={3} md={1.5}>
+              <Grid item xs={6} sm={3} md={2}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Stage</InputLabel>
+                  <InputLabel shrink>Stage</InputLabel>
                   <Select
                     value={stageFilter}
                     label="Stage"
+                    notched
                     onChange={(e) => setStageFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All Stages</MenuItem>
@@ -979,10 +1026,11 @@ const CRM = ({ initialTab = 0 }) => {
 
               <Grid item xs={6} sm={3} md={2}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Status</InputLabel>
+                  <InputLabel shrink>Status</InputLabel>
                   <Select
                     value={statusFilter}
                     label="Status"
+                    notched
                     onChange={(e) => setStatusFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All Statuses</MenuItem>
@@ -993,12 +1041,13 @@ const CRM = ({ initialTab = 0 }) => {
                 </FormControl>
               </Grid>
 
-              <Grid item xs={6} sm={3} md={1.2}>
+              <Grid item xs={6} sm={3} md={1}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Quoted?</InputLabel>
+                  <InputLabel shrink>Quoted?</InputLabel>
                   <Select
                     value={quotedFilter}
                     label="Quoted?"
+                    notched
                     onChange={(e) => setQuotedFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All</MenuItem>
@@ -1008,12 +1057,13 @@ const CRM = ({ initialTab = 0 }) => {
                 </FormControl>
               </Grid>
 
-              <Grid item xs={6} sm={3} md={1.5}>
+              <Grid item xs={6} sm={3} md={2}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Source</InputLabel>
+                  <InputLabel shrink>Source</InputLabel>
                   <Select
                     value={sourceFilter}
                     label="Source"
+                    notched
                     onChange={(e) => setSourceFilter(e.target.value)}
                   >
                     <MenuItem value="ALL">All Sources</MenuItem>
@@ -1024,7 +1074,7 @@ const CRM = ({ initialTab = 0 }) => {
                 </FormControl>
               </Grid>
 
-              <Grid item xs={6} sm={3} md={1.4}>
+              <Grid item xs={6} sm={3} md={2}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1036,7 +1086,7 @@ const CRM = ({ initialTab = 0 }) => {
                 />
               </Grid>
 
-              <Grid item xs={6} sm={3} md={1.4}>
+              <Grid item xs={6} sm={3} md={2}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1317,7 +1367,7 @@ const CRM = ({ initialTab = 0 }) => {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 1: EXECUTIVE SALES DASHBOARD ("NEEL - SALES DASHBOARD") */}
+      {/* TAB 1: EXECUTIVE SALES DASHBOARD ("SALES DASHBOARD") */}
       {/* ========================================================================= */}
       {activeTab === 1 && (
         <Box>
@@ -1338,7 +1388,7 @@ const CRM = ({ initialTab = 0 }) => {
                   EXECUTIVE SALES REPORTING
                 </Typography>
                 <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: -0.5 }}>
-                  NEEL - SALES DASHBOARD
+                  SALES DASHBOARD
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#94a3b8', mt: 0.5 }}>
                   Sales Funnel Cohorts, Pipeline Velocity, Conversion Rates & Activity Tracking
@@ -1710,291 +1760,576 @@ const CRM = ({ initialTab = 0 }) => {
       {/* ========================================================================= */}
       {/* DIALOG: CREATE / EDIT INQUIRY */}
       {/* ========================================================================= */}
+      {/* ========================================================================= */}
+      {/* DIALOG: CREATE / EDIT INQUIRY */}
+      {/* ========================================================================= */}
       <Dialog
         open={dialogOpen}
         onClose={() => !formSubmitting && setDialogOpen(false)}
-        maxWidth="md"
+        maxWidth="lg"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 2 } }}
+        PaperProps={{ sx: { borderRadius: 2, overflow: 'hidden' } }}
       >
-        <DialogTitle sx={{ fontWeight: 700, pb: 1, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>{editLeadId ? `Edit Inquiry (Lead #${editLeadId})` : 'New Sales Inquiry / Lead'}</span>
-          <IconButton size="small" onClick={() => setDialogOpen(false)}>
+        <DialogTitle
+          sx={{
+            backgroundColor: '#0F3B66',
+            color: 'white',
+            py: 2,
+            px: 3,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <TrendingUpIcon sx={{ fontSize: 24, color: '#38bdf8' }} />
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'white', fontSize: '1.15rem' }}>
+              {editLeadId ? `Edit Sales Inquiry (Lead #${editLeadId})` : 'New Sales Inquiry / Lead'}
+            </Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setDialogOpen(false)} sx={{ color: 'white' }}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
 
         <form onSubmit={handleSaveLead}>
-          <DialogContent sx={{ pt: 2.5 }}>
-            <Grid container spacing={2}>
-              {/* Section 1: Customer & Contact */}
-              <Grid item xs={12}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0284c7', mb: 0.5 }}>
-                  1. CUSTOMER & INQUIRY ORIGIN
-                </Typography>
-              </Grid>
+          <DialogContent sx={{ p: 2.5, backgroundColor: '#f8fafc' }}>
+            {/* Section 1: Customer & Inquiry Origin */}
+            <Paper sx={{ p: 2.5, mb: 2, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#ffffff', boxShadow: 'none' }}>
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontWeight: 700,
+                  color: '#0F3B66',
+                  mb: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5,
+                  fontSize: '0.8rem'
+                }}
+              >
+                <BusinessIcon fontSize="small" sx={{ color: '#0284c7' }} />
+                1. Customer & Inquiry Origin
+              </Typography>
 
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  required
-                  size="small"
-                  label="Date Added"
-                  type="date"
-                  value={formData.DateAdded}
-                  onChange={(e) => setFormData({ ...formData, DateAdded: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
-                />
-              </Grid>
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4} md={3}>
+                  <TextField
+                    fullWidth
+                    required
+                    size="small"
+                    label="Date Added"
+                    type="date"
+                    value={formData.DateAdded}
+                    onChange={(e) => setFormData({ ...formData, DateAdded: e.target.value })}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
 
-              <Grid item xs={12} sm={8}>
-                <Autocomplete
-                  freeSolo
-                  options={ledgersList.map(l => l.LedgerName || '')}
-                  value={formData.Customer}
-                  onInputChange={(e, val) => setFormData({ ...formData, Customer: val })}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      required
-                      size="small"
-                      label="Customer / Buyer Company Name"
-                      placeholder="e.g. Customer Name"
-                    />
-                  )}
-                />
-              </Grid>
+                <Grid item xs={12} sm={8} md={9}>
+                  <Autocomplete
+                    freeSolo
+                    forcePopupIcon={true}
+                    size="small"
+                    options={ledgersList}
+                    getOptionLabel={(opt) => {
+                      if (!opt) return '';
+                      return typeof opt === 'string' ? opt : (opt.LedgerName || '');
+                    }}
+                    isOptionEqualToValue={(opt, val) => {
+                      if (!val) return false;
+                      if (typeof opt === 'string' && typeof val === 'string') return opt.toLowerCase() === val.toLowerCase();
+                      if (typeof opt === 'object' && typeof val === 'object') return opt.Id === val.Id;
+                      if (typeof opt === 'object' && typeof val === 'string') return (opt.LedgerName || '').toLowerCase() === val.toLowerCase();
+                      return false;
+                    }}
+                    value={ledgersList.find(l => (l.LedgerName || '').trim().toLowerCase() === (formData.Customer || '').trim().toLowerCase()) || formData.Customer || ''}
+                    onInputChange={(e, val, reason) => {
+                      if (reason === 'input' || reason === 'clear') {
+                        setFormData(prev => ({ ...prev, Customer: val }));
+                      }
+                    }}
+                    onChange={(e, val) => {
+                      if (val && typeof val === 'object') {
+                        const contactInfo = [val.ContactPerson, val.Mobile || val.Phone, val.Email].filter(Boolean).join(' | ');
+                        setFormData(prev => ({
+                          ...prev,
+                          Customer: val.LedgerName || '',
+                          Contact: prev.Contact || contactInfo || ''
+                        }));
+                      } else if (typeof val === 'string') {
+                        setFormData(prev => ({ ...prev, Customer: val }));
+                      } else {
+                        setFormData(prev => ({ ...prev, Customer: '' }));
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        required
+                        size="small"
+                        label="Customer / Buyer Company Name"
+                        placeholder="Select existing party or type new customer"
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    )}
+                    renderOption={(props, option) => {
+                      const { key, ...otherProps } = props;
+                      const name = typeof option === 'string' ? option : option.LedgerName;
+                      const city = typeof option === 'object' ? [option.City, option.State].filter(Boolean).join(', ') : '';
+                      const grp = typeof option === 'object' ? option.AccountGroupName : '';
+                      return (
+                        <Box component="li" key={key || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.5 }}>
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>{name}</Typography>
+                            {city && <Typography variant="caption" sx={{ color: '#64748b' }}>{city}</Typography>}
+                          </Box>
+                          {grp && (
+                            <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569' }} />
+                          )}
+                        </Box>
+                      );
+                    }}
+                    fullWidth
+                    autoHighlight
+                    openOnFocus
+                    sx={{ minWidth: 260, width: '100%' }}
+                  />
+                </Grid>
 
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Country"
-                  value={formData.Country}
-                  onChange={(e) => setFormData({ ...formData, Country: e.target.value })}
-                  placeholder="e.g. India, USA, Germany"
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={8}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Contact Person & Phone / Email"
-                  value={formData.Contact}
-                  onChange={(e) => setFormData({ ...formData, Contact: e.target.value })}
-                  placeholder="e.g. Rajesh Kumar (+91 98250 12345 / rajesh@gmail.com)"
-                />
-              </Grid>
-
-              {/* Section 2: Product & Commercials */}
-              <Grid item xs={12} sx={{ mt: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0284c7', mb: 0.5 }}>
-                  2. PRODUCT REQUIREMENT & COMMERCIALS
-                </Typography>
-              </Grid>
-
-              <Grid item xs={12} sm={5}>
-                <Autocomplete
-                  freeSolo
-                  options={itemsList}
-                  getOptionLabel={(opt) => typeof opt === 'string' ? opt : `${opt.ItemCode} - ${opt.ItemName || ''}`}
-                  value={itemsList.find(i => i.ItemCode === formData.ItemCode) || formData.ItemCode}
-                  onChange={(e, val) => {
-                    if (val && typeof val === 'object') {
-                      setFormData({
-                        ...formData,
-                        ItemCode: val.ItemCode,
-                        ProductRequirement: formData.ProductRequirement || val.ItemName || ''
-                      });
-                    } else {
-                      setFormData({ ...formData, ItemCode: val || '' });
-                    }
-                  }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Item Code (Catalog Lookup)"
-                      placeholder="e.g. FG-BT01"
-                    />
-                  )}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={7}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Product / Requirement Details"
-                  value={formData.ProductRequirement}
-                  onChange={(e) => setFormData({ ...formData, ProductRequirement: e.target.value })}
-                  placeholder="e.g. 5000 pcs CNC Turned Brass Spindle 15mm"
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Quantity Asked"
-                  type="number"
-                  value={formData.QtyAsked}
-                  onChange={(e) => setFormData({ ...formData, QtyAsked: e.target.value })}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Our Price (₹/pc)"
-                  type="number"
-                  value={formData.OurPrice}
-                  onChange={(e) => setFormData({ ...formData, OurPrice: e.target.value })}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Target Price (₹/pc)"
-                  type="number"
-                  value={formData.TargetPrice}
-                  onChange={(e) => setFormData({ ...formData, TargetPrice: e.target.value })}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Total Value (₹)"
-                  type="number"
-                  value={formData.DealValue}
-                  onChange={(e) => setFormData({ ...formData, DealValue: e.target.value })}
-                  placeholder="Deal total ₹"
-                />
-              </Grid>
-
-              {/* Section 3: Pipeline & Action */}
-              <Grid item xs={12} sx={{ mt: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0284c7', mb: 0.5 }}>
-                  3. PIPELINE STAGE & NEXT ACTION
-                </Typography>
-              </Grid>
-
-              <Grid item xs={12} sm={4}>
-                <FormControl fullWidth size="small">
-                  <InputLabel>Pipeline Stage</InputLabel>
-                  <Select
-                    value={formData.Stage}
-                    label="Pipeline Stage"
-                    onChange={(e) => setFormData({ ...formData, Stage: e.target.value })}
-                  >
-                    {STAGES.map(s => (
-                      <MenuItem key={s} value={s}>{s}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} sm={5}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Next Action"
-                  value={formData.NextAction}
-                  onChange={(e) => setFormData({ ...formData, NextAction: e.target.value })}
-                  placeholder="e.g. Send revised quote, Call for specs"
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Follow-up Date"
-                  type="date"
-                  value={formData.FollowUpDate}
-                  onChange={(e) => setFormData({ ...formData, FollowUpDate: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Inquiry Source"
-                  value={formData.Source}
-                  onChange={(e) => setFormData({ ...formData, Source: e.target.value })}
-                  placeholder="Indiamart, Direct, Referral, Website..."
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Buyer Type"
-                  value={formData.BuyerType}
-                  onChange={(e) => setFormData({ ...formData, BuyerType: e.target.value })}
-                  placeholder="Manufacturer, Trader, End User, OEM..."
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Can We Make?"
-                  value={formData.CanWeMake}
-                  onChange={(e) => setFormData({ ...formData, CanWeMake: e.target.value })}
-                  placeholder="Yes, Pending Tech Review, Need Tooling..."
-                />
-              </Grid>
-
-              {formData.Stage === 'Lost' && (
-                <Grid item xs={12}>
+                <Grid item xs={12} sm={12} md={4}>
                   <TextField
                     fullWidth
                     size="small"
-                    label="Lost Reason"
-                    value={formData.LostReason}
-                    onChange={(e) => setFormData({ ...formData, LostReason: e.target.value })}
-                    placeholder="Price high, Delivery timeline, Competitor, No response..."
+                    label="Contact Person & Phone / Email"
+                    value={formData.Contact}
+                    onChange={(e) => setFormData({ ...formData, Contact: e.target.value })}
+                    placeholder="e.g. Rajesh Kumar (+91 98250 12345 / rajesh@gmail.com)"
+                    InputLabelProps={{ shrink: true }}
                   />
                 </Grid>
-              )}
 
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  multiline
-                  rows={2}
-                  size="small"
-                  label="Remarks & Discussion Notes"
-                  value={formData.Remarks}
-                  onChange={(e) => setFormData({ ...formData, Remarks: e.target.value })}
-                  placeholder="Additional notes from customer call or meeting..."
-                />
+                <Grid item xs={12} sm={6} md={4}>
+                  <Autocomplete
+                    freeSolo
+                    forcePopupIcon={true}
+                    size="small"
+                    options={COMMON_SOURCES}
+                    value={formData.Source || ''}
+                    onChange={(e, val) => setFormData(prev => ({ ...prev, Source: val || '' }))}
+                    onInputChange={(e, val) => setFormData(prev => ({ ...prev, Source: val }))}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        size="small"
+                        label="Inquiry Source"
+                        placeholder="Select or enter source"
+                        InputLabelProps={{ shrink: true }}
+                        inputProps={{
+                          ...params.inputProps,
+                          title: formData.Source || '',
+                          style: { textOverflow: 'ellipsis', fontSize: '0.875rem' }
+                        }}
+                      />
+                    )}
+                    autoHighlight
+                    openOnFocus
+                    fullWidth
+                    sx={{ width: '100%' }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={4}>
+                  <Autocomplete
+                    freeSolo
+                    forcePopupIcon={true}
+                    size="small"
+                    options={COMMON_BUYER_TYPES}
+                    value={formData.BuyerType || ''}
+                    onChange={(e, val) => setFormData(prev => ({ ...prev, BuyerType: val || '' }))}
+                    onInputChange={(e, val) => setFormData(prev => ({ ...prev, BuyerType: val }))}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        size="small"
+                        label="Buyer Type"
+                        placeholder="Select or enter type"
+                        InputLabelProps={{ shrink: true }}
+                        inputProps={{
+                          ...params.inputProps,
+                          title: formData.BuyerType || '',
+                          style: { textOverflow: 'ellipsis', fontSize: '0.875rem' }
+                        }}
+                      />
+                    )}
+                    autoHighlight
+                    openOnFocus
+                    fullWidth
+                    sx={{ width: '100%' }}
+                  />
+                </Grid>
               </Grid>
-            </Grid>
+            </Paper>
+
+            {/* Section 2: Product Requirement & Commercials */}
+            <Paper sx={{ p: 2.5, mb: 2, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#ffffff', boxShadow: 'none' }}>
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontWeight: 700,
+                  color: '#0F3B66',
+                  mb: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5,
+                  fontSize: '0.8rem'
+                }}
+              >
+                <InventoryIcon fontSize="small" sx={{ color: '#0284c7' }} />
+                2. Product Requirement & Commercials
+              </Typography>
+
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={5} md={4}>
+                  <Autocomplete
+                    freeSolo
+                    forcePopupIcon={true}
+                    size="small"
+                    options={itemsList}
+                    getOptionLabel={(opt) => {
+                      if (!opt) return '';
+                      if (typeof opt === 'string') return opt;
+                      const sub = opt.SubCode ? ` (${opt.SubCode})` : '';
+                      return `${opt.ItemCode}${sub} - ${opt.ItemName || ''}`;
+                    }}
+                    isOptionEqualToValue={(opt, val) => {
+                      if (!val) return false;
+                      if (typeof opt === 'string' && typeof val === 'string') return opt.toLowerCase() === val.toLowerCase();
+                      if (typeof opt === 'object' && typeof val === 'object') return opt.ItemCode === val.ItemCode;
+                      if (typeof opt === 'object' && typeof val === 'string') return opt.ItemCode.toLowerCase() === val.toLowerCase();
+                      return false;
+                    }}
+                    value={itemsList.find(i => (i.ItemCode || '').trim().toLowerCase() === (formData.ItemCode || '').trim().toLowerCase()) || formData.ItemCode || ''}
+                    onInputChange={(e, val, reason) => {
+                      if (reason === 'input' || reason === 'clear') {
+                        setFormData(prev => ({ ...prev, ItemCode: val }));
+                      }
+                    }}
+                    onChange={(e, val) => {
+                      if (val && typeof val === 'object') {
+                        const price = val.MRP || val.Costing || '';
+                        setFormData(prev => {
+                          const updated = {
+                            ...prev,
+                            ItemCode: val.ItemCode || '',
+                            ProductRequirement: prev.ProductRequirement || val.ItemName || '',
+                            OurPrice: prev.OurPrice || (price ? String(price) : '')
+                          };
+                          const qty = parseFloat(updated.QtyAsked) || 0;
+                          const p = parseFloat(updated.OurPrice || updated.TargetPrice) || 0;
+                          if (qty > 0 && p > 0 && !updated.DealValue) {
+                            updated.DealValue = (qty * p).toFixed(2);
+                          }
+                          return updated;
+                        });
+                      } else if (typeof val === 'string') {
+                        setFormData(prev => ({ ...prev, ItemCode: val }));
+                      } else {
+                        setFormData(prev => ({ ...prev, ItemCode: '' }));
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        size="small"
+                        label="Item Code (Catalog Lookup)"
+                        placeholder="Select item or enter code"
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    )}
+                    renderOption={(props, option) => {
+                      const { key, ...otherProps } = props;
+                      if (typeof option === 'string') {
+                        return <li key={key || option} {...otherProps}>{option}</li>;
+                      }
+                      const sub = option.SubCode ? ` (${option.SubCode})` : '';
+                      return (
+                        <Box component="li" key={key || `${option.ItemCode}-${option.SubCode || ''}`} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.5 }}>
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>
+                              {option.ItemCode}{sub} <span style={{ fontWeight: 400, color: '#334155' }}>- {option.ItemName}</span>
+                            </Typography>
+                          </Box>
+                          {option.ItemType && (
+                            <Chip label={option.ItemType} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#e0f2fe', color: '#0369a1', fontWeight: 600 }} />
+                          )}
+                        </Box>
+                      );
+                    }}
+                    fullWidth
+                    autoHighlight
+                    openOnFocus
+                    sx={{ minWidth: 260, width: '100%' }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} sm={7} md={8}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Product / Requirement Details"
+                    value={formData.ProductRequirement}
+                    onChange={(e) => setFormData({ ...formData, ProductRequirement: e.target.value })}
+                    placeholder="e.g. 5000 pcs CNC Turned Brass Spindle 15mm with nickel plating"
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+
+                <Grid item xs={6} sm={3} md={3}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Quantity Asked"
+                    type="number"
+                    value={formData.QtyAsked}
+                    onChange={(e) => handleCommercialChange('QtyAsked', e.target.value)}
+                    placeholder="e.g. 1000"
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ style: { textAlign: 'right' } }}
+                  />
+                </Grid>
+
+                <Grid item xs={6} sm={3} md={3}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Our Price (₹/pc)"
+                    type="number"
+                    value={formData.OurPrice}
+                    onChange={(e) => handleCommercialChange('OurPrice', e.target.value)}
+                    placeholder="e.g. 45.00"
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ style: { textAlign: 'right' } }}
+                  />
+                </Grid>
+
+                <Grid item xs={6} sm={3} md={3}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Target Price (₹/pc)"
+                    type="number"
+                    value={formData.TargetPrice}
+                    onChange={(e) => handleCommercialChange('TargetPrice', e.target.value)}
+                    placeholder="e.g. 42.00"
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ style: { textAlign: 'right' } }}
+                  />
+                </Grid>
+
+                <Grid item xs={6} sm={3} md={3}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Total Value (₹)"
+                    type="number"
+                    value={formData.DealValue}
+                    onChange={(e) => handleCommercialChange('DealValue', e.target.value)}
+                    placeholder="Total deal value"
+                    InputLabelProps={{ shrink: true }}
+                    inputProps={{ style: { textAlign: 'right', fontWeight: 600 } }}
+                  />
+                </Grid>
+              </Grid>
+            </Paper>
+
+            {/* Section 3: Pipeline Stage & Next Action */}
+            <Paper sx={{ p: 2.5, mb: 1, border: '1px solid #e2e8f0', borderRadius: 2, bgcolor: '#ffffff', boxShadow: 'none' }}>
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontWeight: 700,
+                  color: '#0F3B66',
+                  mb: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5,
+                  fontSize: '0.8rem'
+                }}
+              >
+                <TrackChangesIcon fontSize="small" sx={{ color: '#0284c7' }} />
+                3. Pipeline Stage & Follow-Up
+              </Typography>
+
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={4} md={4}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel shrink>Pipeline Stage</InputLabel>
+                    <Select
+                      value={formData.Stage || 'New'}
+                      label="Pipeline Stage"
+                      onChange={(e) => setFormData({ ...formData, Stage: e.target.value })}
+                      notched
+                      renderValue={(val) => {
+                        const sc = STAGE_COLORS[val] || { bg: '#f1f5f9', text: '#334155', border: '#cbd5e1' };
+                        return (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Chip
+                              size="small"
+                              label={val}
+                              sx={{
+                                height: 22,
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                bgcolor: sc.bg,
+                                color: sc.text,
+                                border: `1px solid ${sc.border}`
+                              }}
+                            />
+                          </Box>
+                        );
+                      }}
+                    >
+                      {STAGES.map(s => {
+                        const sc = STAGE_COLORS[s] || { bg: '#f1f5f9', text: '#334155', border: '#cbd5e1' };
+                        return (
+                          <MenuItem key={s} value={s} sx={{ py: 0.8 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Chip
+                                size="small"
+                                label={s}
+                                sx={{
+                                  height: 22,
+                                  fontSize: '0.75rem',
+                                  fontWeight: 700,
+                                  bgcolor: sc.bg,
+                                  color: sc.text,
+                                  border: `1px solid ${sc.border}`
+                                }}
+                              />
+                            </Box>
+                          </MenuItem>
+                        );
+                      })}
+                    </Select>
+                  </FormControl>
+                </Grid>
+
+                <Grid item xs={12} sm={8} md={5}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Next Action"
+                    value={formData.NextAction}
+                    onChange={(e) => setFormData({ ...formData, NextAction: e.target.value })}
+                    placeholder="e.g. Send revised quote, Call for technical specs"
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} sm={12} md={3}>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Follow-up Date"
+                    type="date"
+                    value={formData.FollowUpDate}
+                    onChange={(e) => setFormData({ ...formData, FollowUpDate: e.target.value })}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                </Grid>
+
+                <Grid item xs={12} sm={6} md={5}>
+                  <Autocomplete
+                    freeSolo
+                    forcePopupIcon={true}
+                    size="small"
+                    options={COMMON_FEASIBILITY}
+                    value={formData.CanWeMake || ''}
+                    onChange={(e, val) => setFormData(prev => ({ ...prev, CanWeMake: val || '' }))}
+                    onInputChange={(e, val) => setFormData(prev => ({ ...prev, CanWeMake: val }))}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        size="small"
+                        label="Can We Make? (Feasibility)"
+                        placeholder="Select or enter feasibility"
+                        InputLabelProps={{ shrink: true }}
+                        inputProps={{
+                          ...params.inputProps,
+                          title: formData.CanWeMake || '',
+                          style: { textOverflow: 'ellipsis', fontSize: '0.875rem' }
+                        }}
+                      />
+                    )}
+                    autoHighlight
+                    openOnFocus
+                    fullWidth
+                    sx={{ width: '100%' }}
+                  />
+                </Grid>
+
+                {formData.Stage === 'Lost' ? (
+                  <>
+                    <Grid item xs={12} sm={6} md={7}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Lost Reason"
+                        value={formData.LostReason}
+                        onChange={(e) => setFormData({ ...formData, LostReason: e.target.value })}
+                        placeholder="e.g. Price high, Delivery timeline, Competitor chosen, No response..."
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        multiline
+                        rows={2}
+                        size="small"
+                        label="Remarks & Discussion Notes"
+                        value={formData.Remarks}
+                        onChange={(e) => setFormData({ ...formData, Remarks: e.target.value })}
+                        placeholder="Additional discussion notes from customer call or meeting..."
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    </Grid>
+                  </>
+                ) : (
+                  <Grid item xs={12} sm={6} md={7}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Remarks & Discussion Notes"
+                      value={formData.Remarks}
+                      onChange={(e) => setFormData({ ...formData, Remarks: e.target.value })}
+                      placeholder="Additional discussion notes from customer call or meeting..."
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  </Grid>
+                )}
+              </Grid>
+            </Paper>
           </DialogContent>
 
-          <DialogActions sx={{ px: 3, pb: 2.5, borderTop: 1, borderColor: 'divider' }}>
-            <Button onClick={() => setDialogOpen(false)} disabled={formSubmitting} sx={{ textTransform: 'none' }}>
+          <DialogActions sx={{ px: 3, py: 2, bgcolor: '#ffffff', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+            <Button onClick={() => setDialogOpen(false)} disabled={formSubmitting} color="inherit" sx={{ textTransform: 'none', fontWeight: 600, px: 2.5 }}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="contained"
               disabled={formSubmitting}
-              sx={{ bgcolor: '#0284c7', '&:hover': { bgcolor: '#0369a1' }, textTransform: 'none', fontWeight: 600, px: 3 }}
+              sx={{ backgroundColor: '#0F3B66', textTransform: 'none', fontWeight: 600, px: 3, py: 0.8, '&:hover': { backgroundColor: '#0c2f52' } }}
             >
-              {formSubmitting ? 'Saving...' : editLeadId ? 'Update Inquiry' : 'Add Inquiry'}
+              {formSubmitting ? 'Saving...' : editLeadId ? 'Update Inquiry' : 'Save Sales Inquiry'}
             </Button>
           </DialogActions>
         </form>

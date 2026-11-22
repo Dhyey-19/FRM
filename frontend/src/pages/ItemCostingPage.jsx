@@ -886,6 +886,7 @@ const ItemCostingPage = () => {
                   1. ITEM CATEGORY
                 </Typography>
                 <Autocomplete
+                  fullWidth
                   size="small"
                   options={categoryOptions}
                   value={selectedCategory}
@@ -902,6 +903,7 @@ const ItemCostingPage = () => {
                   2. ITEM CODE
                 </Typography>
                 <Autocomplete
+                  fullWidth
                   size="small"
                   options={itemCodeOptions}
                   value={selectedItemCode}
@@ -918,6 +920,7 @@ const ItemCostingPage = () => {
                   3. SUB CODE / SIZE
                 </Typography>
                 <Autocomplete
+                  fullWidth
                   size="small"
                   options={subCodeOptions}
                   value={selectedSubCode}
@@ -934,6 +937,7 @@ const ItemCostingPage = () => {
                   4. PRODUCT NAME
                 </Typography>
                 <Autocomplete
+                  fullWidth
                   size="small"
                   options={productNameOptions}
                   value={selectedProductName}

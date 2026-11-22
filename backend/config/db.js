@@ -200,7 +200,31 @@ async function getDatabase() {
       return String(val);
     });
 
-    // 5. Automatically execute any pending database migrations
+    // 5. Register DATEDIFF(part, startStr, endStr)
+    dbInstance.create_function('DATEDIFF', (part, startStr, endStr) => {
+      if (!startStr || !endStr) return 0;
+      const start = new Date(startStr);
+      const end = new Date(endStr);
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) return 0;
+      const p = String(part || '').toLowerCase();
+      const diffMs = end.getTime() - start.getTime();
+      if (p === 'day' || p === 'd' || p === 'dd') {
+        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      } else if (p === 'month' || p === 'm' || p === 'mm') {
+        return (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+      } else if (p === 'year' || p === 'y' || p === 'yy' || p === 'yyyy') {
+        return end.getFullYear() - start.getFullYear();
+      } else if (p === 'hour' || p === 'hh') {
+        return Math.floor(diffMs / (1000 * 60 * 60));
+      } else if (p === 'minute' || p === 'mi' || p === 'n') {
+        return Math.floor(diffMs / (1000 * 60));
+      } else if (p === 'second' || p === 'ss' || p === 's') {
+        return Math.floor(diffMs / 1000);
+      }
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    });
+
+    // 6. Automatically execute any pending database migrations
     try {
       const { runMigrations } = require('../database/migrator');
       await runMigrations(dbInstance, saveToDisk);
@@ -246,11 +270,14 @@ function replaceTopInSubqueries(sqlText) {
 function transformQuery(sqlText) {
   let q = sqlText;
 
+  q = q.replace(/\[dbo\]\.|\bdbo\./gi, '');
+  q = q.replace(/\bDEFAULT\s+GETDATE\(\)/gi, 'DEFAULT CURRENT_TIMESTAMP');
   q = q.replace(/\bISNULL\s*\(/gi, 'IFNULL(');
   q = q.replace(/\bTRY_CAST\s*\(\s*(.+?)\s+AS\s+(?:INT|BIGINT|INTEGER)\s*\)/gi, 'TRY_INT($1)');
   q = q.replace(/\bCAST\s*\(\s*(.+?)\s+AS\s+DATE\s*\)/gi, 'DATE($1)');
   q = q.replace(/\bCONVERT\s*\(\s*VARCHAR\s*\(\s*\d+\s*\)\s*,\s*([^,]+?)\s*,\s*120\s*\)/gi, 'SUBSTR($1, 1, 10)');
   q = q.replace(/\bDATEADD\s*\(\s*([a-zA-Z]+)\s*,/gi, "DATEADD('$1',");
+  q = q.replace(/\bDATEDIFF\s*\(\s*([a-zA-Z]+)\s*,/gi, "DATEDIFF('$1',");
 
   const outputMatch = q.match(/INSERT\s+INTO\s+([^\s(]+)\s*(\([^)]+\))\s*OUTPUT\s+INSERTED\.([^\s(]+(?:\s*,\s*INSERTED\.[^\s(]+)*)\s*VALUES\s*(\([^)]+\))/i);
   if (outputMatch) {
@@ -335,7 +362,14 @@ class SQLiteRequest {
 
   async query(sqlText) {
     const db = await getDatabase();
-    const rawStatements = splitSqlStatements(sqlText);
+
+    // 1. MSSQL table check: IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'X') BEGIN CREATE TABLE ...; END
+    let processedSql = sqlText.replace(/IF\s+NOT\s+EXISTS\s*\(\s*SELECT\s+[*0-9]+\s+FROM\s+(?:sys\.tables|sys\.objects)\s+WHERE\s+name\s*=\s*'([^']+)'\s*\)\s*BEGIN\s*CREATE\s+TABLE\s+(?:\[dbo\]\.)?\[?([^\]\s(]+)\]?\s*([\s\S]*?)\s*;?\s*END/gi, (match, tbl1, tbl2, body) => {
+      const cleanBody = body.replace(/;\s*$/, '');
+      return `CREATE TABLE IF NOT EXISTS [${tbl1}] ${cleanBody}`;
+    });
+
+    const rawStatements = splitSqlStatements(processedSql);
 
     const params = {};
     for (const [k, v] of Object.entries(this.parameters)) {
@@ -429,6 +463,7 @@ class SQLiteTransaction {
 }
 
 const sqlitePool = {
+  config: { type: 'sqlite', database: 'FRM-BBP.db' },
   request: () => new SQLiteRequest(sqlitePool),
   close: async () => {
     if (dbInstance) {
@@ -481,7 +516,14 @@ if (isMSSQL && nativeMssql) {
     config: {
       database: mssqlConfig.database,
       server: mssqlConfig.server,
-      type: 'mssql'
+      type: 'mssql',
+      mssqlConfig
+    },
+    resetPool: async () => {
+      if (mssqlPool) {
+        try { await mssqlPool.close(); } catch (_) {}
+        mssqlPool = null;
+      }
     },
     getDatabase: () => null
   };
@@ -493,6 +535,13 @@ if (isMSSQL && nativeMssql) {
       database: 'FRM-BBP.db',
       type: 'sqlite',
       getPath: resolveDatabasePath
+    },
+    resetPool: async () => {
+      if (dbInstance) {
+        try { dbInstance.close(); } catch (_) {}
+        dbInstance = null;
+        sqlitePoolInstance = null;
+      }
     },
     getDatabase
   };

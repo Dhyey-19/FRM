@@ -1492,7 +1492,7 @@ const StockReportContent = () => {
 
             {/* Combined View Scope Selector */}
             {reportType === 'combined' && (
-              <Grid item xs={12} sm={6} md={2.5}>
+              <Grid item xs={12} sm={6} md={3}>
                 <FormControl fullWidth size="small" sx={{ backgroundColor: '#fff', borderRadius: 1 }}>
                   <InputLabel>Stock Location Scope</InputLabel>
                   <Select 

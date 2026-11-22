@@ -102,7 +102,6 @@ exports.getPerformaInvoices = async (req, res) => {
         d.*, 
         ISNULL(d.SUBCODE, '') AS SUBCODE, 
         i.ItemName,
-        i.Category,
         i.Unit AS ItemUnit,
         i.WarehouseNo,
         i.Location,

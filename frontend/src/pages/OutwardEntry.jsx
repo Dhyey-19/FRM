@@ -206,11 +206,18 @@ const OutwardEntry = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
       const data = await response.json();
       if (response.ok && Array.isArray(data)) {
-        const allowedGroups = ['sundry debtors', 'sundry creditors', 'party', 'vendor'];
         setLedgers(data.filter(l => {
-          if (!l.AccountGroupName) return false;
-          const groupName = l.AccountGroupName.trim().toLowerCase();
-          return allowedGroups.includes(groupName);
+          if (!l) return false;
+          if (!l.AccountGroupName) return true;
+          const gn = l.AccountGroupName.trim().toLowerCase();
+          return (
+            gn.includes('debtor') ||
+            gn.includes('creditor') ||
+            gn.includes('party') ||
+            gn.includes('vendor') ||
+            gn.includes('customer') ||
+            gn.includes('supplier')
+          );
         }));
       }
     } catch (error) {
@@ -1303,7 +1310,7 @@ const OutwardEntry = () => {
                 </TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Date</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>PO No</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>SO Reference</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Ledger</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Total Amount</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Dispatch & POD</TableCell>
@@ -1333,7 +1340,7 @@ const OutwardEntry = () => {
                     {row.PONO ? (
                       <Chip 
                         size="small" 
-                        label={row.PONO}
+                        label={`SO: ${row.PONO}`}
                         color="info"
                         variant="outlined"
                         sx={{ fontSize: '0.75rem', height: 22, fontWeight: 600 }}
@@ -1462,31 +1469,49 @@ const OutwardEntry = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={2.5} md={1.2}>
+              <Grid item xs={12} sm={3} md={1}>
                 <FormControlLabel
                   control={<Checkbox checked={bill} onChange={handleBillChange} />}
                   label="Bill"
                 />
               </Grid>
-              <Grid item xs={12} sm={4.5} md={2}>
+              <Grid item xs={12} sm={4} md={2}>
                 <TextField fullWidth label="Outward No" size="small" value={outwardNo} onChange={(e) => setOutwardNo(e.target.value)} required />
               </Grid>
               <Grid item xs={12} sm={5} md={2}>
                 <TextField fullWidth label="Date" type="date" size="small" value={outwardDate} onChange={(e) => setOutwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
-              <Grid item xs={12} sm={6} md={3.8}>
+              <Grid item xs={12} sm={6} md={4}>
                 <Autocomplete
+                  size="small"
                   options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.LedgerName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === ledgerId) || null}
                   onChange={handleLedgerChange}
-                  renderInput={(params) => <TextField {...params} label="Account Ledger (Customer)" size="small" required fullWidth />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Account Ledger (Customer)"
+                      placeholder="Select Customer / Party"
+                      size="small"
+                      required
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Autocomplete
+                  size="small"
                   disabled={!ledgerId}
                   loading={loadingPOs}
                   options={ledgerPOs}
@@ -1495,18 +1520,22 @@ const OutwardEntry = () => {
                     const pendingInfo = option.PendingQtySum !== undefined ? ` (Pending: ${option.PendingQtySum})` : '';
                     return `${option.PONO}${pendingInfo}`;
                   }}
+                  isOptionEqualToValue={(option, val) => !val || option?.ID === val?.ID}
                   value={selectedPo || (selectedPoId && ledgerPOs.find(p => p.ID === selectedPoId)) || null}
                   onChange={handlePoChange}
                   renderInput={(params) => (
                     <TextField 
                       {...params} 
-                      label="Purchase Order (PO - Optional)" 
+                      label="Sales Order (SO - Optional)" 
                       size="small" 
-                      placeholder={ledgerId ? (ledgerPOs.length > 0 ? "Select PO to fulfill" : "No active POs") : "Select customer first"} 
+                      placeholder={ledgerId ? (ledgerPOs.length > 0 ? "Select SO to fulfill" : "No active SOs") : "Select customer first"} 
                       fullWidth 
                     />
                   )}
                   fullWidth
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 220, width: '100%' }}
                 />
               </Grid>
             </Grid>
@@ -1515,7 +1544,7 @@ const OutwardEntry = () => {
               <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Chip 
-                    label={`Linked PO: ${selectedPo.PONO}`} 
+                    label={`Linked SO: ${selectedPo.PONO}`} 
                     color="primary" 
                     size="small" 
                     sx={{ fontWeight: 600 }}
@@ -1533,7 +1562,7 @@ const OutwardEntry = () => {
                   onClick={handleImportPoItems}
                   sx={{ textTransform: 'none', fontWeight: 600, py: 0.3, px: 1.5 }}
                 >
-                  📥 Load Items from PO
+                  📥 Load Items from SO
                 </Button>
               </Box>
             )}
@@ -1599,7 +1628,7 @@ const OutwardEntry = () => {
             <Table stickyHeader size="small" sx={{ minWidth: 850 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, width: '25%' }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '25%', minWidth: 260 }}>Item</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '9%' }}>Gross Wt</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '9%' }}>Net Wt</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '9%' }}>10 Pcs Wt</TableCell>
@@ -1633,8 +1662,9 @@ const OutwardEntry = () => {
                   
                   return (
                     <TableRow key={index} sx={{ '& td': { py: 0.5, px: 1 } }}>
-                      <TableCell>
+                      <TableCell sx={{ minWidth: 260 }}>
                         <Autocomplete
+                          size="small"
                           options={filteredItemList}
                           getOptionLabel={(option) => {
                             if (!option) return '';
@@ -1642,11 +1672,14 @@ const OutwardEntry = () => {
                             const typeStr = option.ItemType ? ` [${option.ItemType}]` : '';
                             return `${option.ItemCode}${sub} - ${option.ItemName}${typeStr}`;
                           }}
+                          isOptionEqualToValue={(option, val) => !val || (option?.ItemCode === val?.ItemCode && (option?.SubCode || '') === (val?.SubCode || ''))}
                           value={selectedItem || null}
                           onChange={(e, newValue) => handleItemSelect(index, newValue)}
                           renderInput={(params) => <TextField {...params} placeholder="Select Item" size="small" />}
                           fullWidth
-                          slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                          autoHighlight
+                          openOnFocus
+                          sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
                       <TableCell><TextField type="number" size="small" value={row.GROSSWT} onChange={(e) => handleRowChange(index, 'GROSSWT', e.target.value)} fullWidth /></TableCell>
@@ -1681,7 +1714,7 @@ const OutwardEntry = () => {
           <Paper sx={{ p: 2.5, border: '1px solid #cbd5e1', bgcolor: '#ffffff', borderRadius: 2 }}>
             <Grid container spacing={3}>
               {/* Left Side: GST & Tax Calculation Details + Remarks */}
-              <Grid item xs={12} md={5.5}>
+              <Grid item xs={12} md={6}>
                 <Box sx={{ p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', pb: 1, borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Receipt fontSize="small" color="primary" /> GST & Calculation Details
@@ -1776,7 +1809,7 @@ const OutwardEntry = () => {
               </Grid>
 
               {/* Right Side: Dispatch & Proof of Delivery (POD) Details */}
-              <Grid item xs={12} md={6.5}>
+              <Grid item xs={12} md={6}>
                 <Box sx={{ p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0', height: '100%', display: 'flex', flexDirection: 'column' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, pb: 1, borderBottom: '1px solid #e2e8f0', flexWrap: 'wrap', gap: 1 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', display: 'flex', alignItems: 'center', gap: 1 }}>

@@ -41,19 +41,34 @@ const BOMMaster = () => {
         if (response.ok && Array.isArray(data)) {
           setItems(data);
 
-          // Only select items where ItemType = Finished (Finished Good / FG / Finished)
-          const finished = data.filter(item => {
+          // Filter items where ItemType = FG or BOP (or Finished Good / Finished / Bought Out Part) or Category = BOP
+          const fgAndBopItems = data.filter(item => {
             if (!item) return false;
             const type = (item.ItemType || '').trim().toUpperCase();
-            return type === 'FG' || type.includes('FINISH') || type === 'FINISHED GOOD' || type === 'FINISHED';
+            const cat = (item.Category || '').trim().toUpperCase();
+
+            const isFG = (
+              type === 'FG' ||
+              type === 'FINISHED' ||
+              type === 'FINISHED GOOD' ||
+              type === 'FINISHED GOODS' ||
+              type.includes('FINISH')
+            );
+
+            const isBOP = (
+              type === 'BOP' ||
+              type.includes('BOP') ||
+              type.includes('BOUGHT OUT') ||
+              cat === 'BOP'
+            );
+
+            return isFG || isBOP;
           });
 
-          // Always ensure finishedGoods has options
-          const validFinished = finished.length > 0 ? finished : data;
-          setFinishedGoods(validFinished);
-
-          // For BOM raw materials: user requested to load only finished items here as well
-          setRawMaterials(validFinished);
+          // Always ensure finishedGoods and rawMaterials have options (fallback to data if none match)
+          const validFgAndBop = fgAndBopItems.length > 0 ? fgAndBopItems : data;
+          setFinishedGoods(validFgAndBop);
+          setRawMaterials(validFgAndBop);
         }
       } catch (error) {
         console.error('Error fetching items:', error);
@@ -340,11 +355,14 @@ const BOMMaster = () => {
           1. Select Finished Good
         </Typography>
         <Autocomplete
+          size="small"
+          fullWidth
           options={finishedGoods}
           getOptionLabel={(option) => {
             if (!option) return '';
             const sub = option.SubCode ? ` / ${option.SubCode}` : '';
-            const type = option.ItemType ? ` [${option.ItemType}]` : '';
+            const typeLabel = option.ItemType || (option.Category === 'BOP' ? 'BOP' : '');
+            const type = typeLabel ? ` [${typeLabel}]` : '';
             return `${option.ItemCode}${sub} - ${option.ItemName}${type}`;
           }}
           isOptionEqualToValue={(option, value) => 
@@ -353,9 +371,10 @@ const BOMMaster = () => {
           }
           value={selectedParent}
           onChange={(event, newValue) => setSelectedParent(newValue)}
-          renderInput={(params) => <TextField {...params} label="Select Finished Good / Manufactured Item" size="small" />}
-          sx={{ maxWidth: '100%', width: { xs: '100%', sm: 500 } }}
+          renderInput={(params) => <TextField {...params} label="Select Finished Good / Manufactured Item" placeholder="Select Finished Good" size="small" InputLabelProps={{ shrink: true }} />}
+          sx={{ maxWidth: 600, width: '100%', minWidth: 260 }}
           autoHighlight
+          openOnFocus
         />
       </Paper>
 
@@ -418,18 +437,24 @@ const BOMMaster = () => {
                   const selectedChild = rawMaterials.find(rm => 
                     rm.ItemCode === row.ChildItemCode && 
                     String(rm.SubCode || '').trim() === String(row.ChildSubCode || '').trim()
-                  ) || rawMaterials.find(rm => rm.ItemCode === row.ChildItemCode) || null;
+                  ) || rawMaterials.find(rm => rm.ItemCode === row.ChildItemCode) ||
+                  items.find(it => it.ItemCode === row.ChildItemCode && String(it.SubCode || '').trim() === String(row.ChildSubCode || '').trim()) ||
+                  items.find(it => it.ItemCode === row.ChildItemCode) || null;
 
                   return (
                     <TableRow hover key={index}>
                       <TableCell>
                         <Autocomplete
+                          size="small"
+                          fullWidth
                           options={rawMaterials.filter(rm => !(selectedParent && rm.ItemCode === selectedParent.ItemCode && String(rm.SubCode || '').trim() === String(selectedParent.SubCode || '').trim()))}
                           getOptionLabel={(option) => {
                             if (!option) return '';
                             const sub = option.SubCode ? ` / ${option.SubCode}` : '';
-                            const cat = option.Category ? ` (${option.Category})` : '';
-                            return `${option.ItemCode}${sub} - ${option.ItemName}${cat}`;
+                            const typeLabel = option.ItemType || (option.Category === 'BOP' ? 'BOP' : '');
+                            const type = typeLabel ? ` [${typeLabel}]` : '';
+                            const cat = option.Category && option.Category !== typeLabel ? ` (${option.Category})` : '';
+                            return `${option.ItemCode}${sub} - ${option.ItemName}${type}${cat}`;
                           }}
                           isOptionEqualToValue={(option, value) => 
                             option?.ItemCode === value?.ItemCode && 
@@ -439,6 +464,8 @@ const BOMMaster = () => {
                           onChange={(e, val) => handleItemChange(index, val)}
                           renderInput={(params) => <TextField {...params} placeholder="Select Material / Child Part" size="small" />}
                           autoHighlight
+                          openOnFocus
+                          sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
                       <TableCell>

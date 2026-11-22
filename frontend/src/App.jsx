@@ -1,5 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, useNavigate, Navigate } from 'react-router-dom';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
+
+const globalTheme = createTheme({
+  typography: {
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  },
+  components: {
+    MuiAutocomplete: {
+      styleOverrides: {
+        paper: {
+          maxWidth: '100%',
+        },
+        listbox: {
+          '& .MuiAutocomplete-option': {
+            whiteSpace: 'normal',
+            wordBreak: 'break-word',
+          },
+        },
+      },
+    },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: {
+          whiteSpace: 'normal',
+          wordBreak: 'break-word',
+        },
+      },
+    },
+  },
+});
 import LoginPage from './components/LoginPage';
 import RegistrationPage from './components/RegistrationPage';
 import SignupPage from './components/SignupPage';
@@ -135,24 +165,25 @@ function App() {
   }
 
   return (
-    <Router>
-      <ErrorBoundary>
-        <Routes>
-          {/* Auth Route */}
-          <Route path="/" element={<AuthApp />} />
-          
-          {/* Dashboard Routes wrapped in the new Layout */}
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            <Route index element={<DashboardHome />} />
-            <Route path="tasks" element={<TaskManager />} />
-            <Route path="logs" element={<NotificationLogs />} />
-            <Route path="notifications" element={<NotificationLogs />} />
-            <Route path="company-profile" element={<CompanyProfile />} />
-            <Route path="payment-qr" element={<PaymentQR />} />
-            <Route path="users" element={<UserMaster />} />
-            <Route path="user-access" element={<UserAccess />} />
-            <Route path="assets" element={<AssetMaster />} />
-            <Route path="brands" element={<BrandMaster />} />
+    <ThemeProvider theme={globalTheme}>
+      <Router>
+        <ErrorBoundary>
+          <Routes>
+            {/* Auth Route */}
+            <Route path="/" element={<AuthApp />} />
+            
+            {/* Dashboard Routes wrapped in the new Layout */}
+            <Route path="/dashboard" element={<DashboardLayout />}>
+              <Route index element={<DashboardHome />} />
+              <Route path="tasks" element={<TaskManager />} />
+              <Route path="logs" element={<NotificationLogs />} />
+              <Route path="notifications" element={<NotificationLogs />} />
+              <Route path="company-profile" element={<CompanyProfile />} />
+              <Route path="payment-qr" element={<PaymentQR />} />
+              <Route path="users" element={<UserMaster />} />
+              <Route path="user-access" element={<UserAccess />} />
+              <Route path="assets" element={<AssetMaster />} />
+              <Route path="brands" element={<BrandMaster />} />
             <Route path="units" element={<UnitMaster />} />
             <Route path="departments" element={<DepartmentMaster />} />
             <Route path="item-types" element={<ItemTypeMaster />} />
@@ -165,10 +196,12 @@ function App() {
             <Route path="bank-reconciliation" element={<BankReconciliation />} />
             <Route path="inwards" element={<InwardEntry />} />
             <Route path="purchase" element={<Navigate to="/dashboard/inwards" replace />} />
-            <Route path="purchase-orders" element={<PurchaseOrder />} />
+            <Route path="purchase-orders" element={<PerformaInvoice />} />
             <Route path="purchase-order" element={<Navigate to="/dashboard/purchase-orders" replace />} />
-            <Route path="performa-invoices" element={<PerformaInvoice />} />
-            <Route path="performa-invoice" element={<Navigate to="/dashboard/performa-invoices" replace />} />
+            <Route path="performa-invoices" element={<Navigate to="/dashboard/purchase-orders" replace />} />
+            <Route path="performa-invoice" element={<Navigate to="/dashboard/purchase-orders" replace />} />
+            <Route path="sales-orders" element={<PurchaseOrder />} />
+            <Route path="sales-order" element={<Navigate to="/dashboard/sales-orders" replace />} />
             <Route path="crm" element={<CRM />} />
             <Route path="sales-crm" element={<Navigate to="/dashboard/crm" replace />} />
             <Route path="sales-dashboard" element={<CRM initialTab={1} />} />
@@ -216,6 +249,7 @@ function App() {
         </Routes>
       </ErrorBoundary>
     </Router>
+  </ThemeProvider>
   );
 }
 

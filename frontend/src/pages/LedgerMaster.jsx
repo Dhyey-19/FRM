@@ -541,9 +541,9 @@ const LedgerMaster = () => {
             
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e0e0e0', pb: 0.5, mt: 1 }}>General Details</Typography>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Ledger Name" name="LedgerName" value={formData.LedgerName} onChange={handleInputChange} fullWidth size="small" required />
+              <TextField label="Ledger Name" name="LedgerName" value={formData.LedgerName} onChange={handleInputChange} fullWidth size="small" required sx={{ flex: 1 }} />
               
-              <Box sx={{ display: 'flex', gap: 1, width: '100%' }}>
+              <Box sx={{ display: 'flex', gap: 1, width: '100%', flex: 1 }}>
                 <Autocomplete
                   options={accountGroups}
                   getOptionLabel={(option) => option.GroupName || ''}
@@ -555,6 +555,7 @@ const LedgerMaster = () => {
                   fullWidth
                   size="small"
                   disableClearable
+                  sx={{ flex: 1 }}
                 />
                  <IconButton color="secondary" onClick={() => setOpenGroupDialog(true)} disabled={!hasAddPermission()} sx={{ border: '1px solid', borderColor: 'secondary.main', borderRadius: 1 }}>
                   <AddIcon />
@@ -568,7 +569,7 @@ const LedgerMaster = () => {
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="City" name="City" value={formData.City || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="City" name="City" value={formData.City || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
               <Autocomplete
                 options={indianStates}
                 value={formData.State || null}
@@ -578,18 +579,19 @@ const LedgerMaster = () => {
                 renderInput={(params) => <TextField {...params} label="State" size="small" />}
                 fullWidth
                 size="small"
+                sx={{ flex: 1 }}
               />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Mobile No" name="MobileNo" value={formData.MobileNo || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="Email" name="Email" value={formData.Email || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="GSTIN" name="GSTIN" value={formData.GSTIN || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Mobile No" name="MobileNo" value={formData.MobileNo || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Email" name="Email" value={formData.Email || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="GSTIN" name="GSTIN" value={formData.GSTIN || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e0e0e0', pb: 0.5, mt: 2 }}>Financial & Banking</Typography>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Opening Balance" name="OpeningBalance" type="number" value={formData.OpeningBalance || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Opening Balance" name="OpeningBalance" type="number" value={formData.OpeningBalance || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
               <TextField 
                 label="Closing Balance" 
                 name="ClosingBalance" 
@@ -598,14 +600,15 @@ const LedgerMaster = () => {
                 InputProps={{ readOnly: true, sx: { bgcolor: '#f0f0f0' } }} 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
               />
-              <TextField label="Bank Name" name="BankName" value={formData.BankName || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="Account No" name="AccountNo" value={formData.AccountNo || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Bank Name" name="BankName" value={formData.BankName || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Account No" name="AccountNo" value={formData.AccountNo || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="IFSC Code" name="IFSC" value={formData.IFSC || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="UPI" name="UPI" value={formData.UPI || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="IFSC Code" name="IFSC" value={formData.IFSC || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="UPI" name="UPI" value={formData.UPI || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e0e0e0', pb: 0.5, mt: 2 }}>Business & Terms</Typography>
@@ -615,16 +618,18 @@ const LedgerMaster = () => {
                 value={formData.OwnBrand || ''}
                 onChange={(event, newValue) => setFormData(prev => ({ ...prev, OwnBrand: newValue || '' }))}
                 renderInput={(params) => <TextField {...params} label="Own Brand" size="small" />}
-                sx={{ width: '100%' }}
+                fullWidth
+                size="small"
+                sx={{ flex: 1 }}
               />
-              <TextField label="Other Brand" name="OtherBrand" value={formData.OtherBrand || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="Discount (%)" name="Discount" type="number" value={formData.Discount || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Other Brand" name="OtherBrand" value={formData.OtherBrand || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Discount (%)" name="Discount" type="number" value={formData.Discount || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Cash Discount (CD) %" name="CD" type="number" value={formData.CD || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="Bill (%)" name="Bill" type="number" value={formData.Bill || ''} onChange={handleInputChange} fullWidth size="small" />
-              <TextField label="Payment Term" name="PaymentTerm" type="number" value={formData.PaymentTerm || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Cash Discount (CD) %" name="CD" type="number" value={formData.CD || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Bill (%)" name="Bill" type="number" value={formData.Bill || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Payment Term" name="PaymentTerm" type="number" value={formData.PaymentTerm || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>

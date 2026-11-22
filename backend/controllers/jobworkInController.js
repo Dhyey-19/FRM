@@ -155,16 +155,13 @@ exports.addJobworkIn = async (req, res) => {
             WHERE ItemCode = @INITEMCODE;
 
             -- Increase scrap stock if scrap item is set
-            IF @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> ''
-            BEGIN
-                UPDATE ItemMaster
-                SET ClosingStock = ISNULL(ClosingStock, 0) + 
-                  CASE 
-                    WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
-                    ELSE @SCRAPPCS
-                  END
-                WHERE ItemCode = @SCRAPITEMCODE;
-            END
+            UPDATE ItemMaster
+            SET ClosingStock = ISNULL(ClosingStock, 0) + 
+              CASE 
+                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
+                ELSE @SCRAPPCS
+              END
+            WHERE ItemCode = @SCRAPITEMCODE AND @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> '';
           `);
       }
 
@@ -279,16 +276,13 @@ exports.updateJobworkIn = async (req, res) => {
             WHERE ItemCode = @INITEMCODE;
 
             -- Decrease scrap stock (revert increase)
-            IF @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> ''
-            BEGIN
-                UPDATE ItemMaster
-                SET ClosingStock = ISNULL(ClosingStock, 0) - 
-                  CASE 
-                    WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
-                    ELSE @SCRAPPCS
-                  END
-                WHERE ItemCode = @SCRAPITEMCODE;
-            END
+            UPDATE ItemMaster
+            SET ClosingStock = ISNULL(ClosingStock, 0) - 
+              CASE 
+                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
+                ELSE @SCRAPPCS
+              END
+            WHERE ItemCode = @SCRAPITEMCODE AND @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> '';
           `);
       }
 
@@ -378,16 +372,13 @@ exports.updateJobworkIn = async (req, res) => {
             WHERE ItemCode = @INITEMCODE;
 
             -- Increase scrap stock if scrap item is set
-            IF @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> ''
-            BEGIN
-                UPDATE ItemMaster
-                SET ClosingStock = ISNULL(ClosingStock, 0) + 
-                  CASE 
-                    WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
-                    ELSE @SCRAPPCS
-                  END
-                WHERE ItemCode = @SCRAPITEMCODE;
-            END
+            UPDATE ItemMaster
+            SET ClosingStock = ISNULL(ClosingStock, 0) + 
+              CASE 
+                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
+                ELSE @SCRAPPCS
+              END
+            WHERE ItemCode = @SCRAPITEMCODE AND @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> '';
           `);
       }
 
@@ -499,16 +490,13 @@ exports.deleteJobworkIn = async (req, res) => {
             WHERE ItemCode = @INITEMCODE;
 
             -- Decrease scrap stock (revert increase)
-            IF @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> ''
-            BEGIN
-                UPDATE ItemMaster
-                SET ClosingStock = ISNULL(ClosingStock, 0) - 
-                  CASE 
-                    WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
-                    ELSE @SCRAPPCS
-                  END
-                WHERE ItemCode = @SCRAPITEMCODE;
-            END
+            UPDATE ItemMaster
+            SET ClosingStock = ISNULL(ClosingStock, 0) - 
+              CASE 
+                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @SCRAPWT
+                ELSE @SCRAPPCS
+              END
+            WHERE ItemCode = @SCRAPITEMCODE AND @SCRAPITEMCODE IS NOT NULL AND @SCRAPITEMCODE <> '';
           `);
       }
 

@@ -6,7 +6,7 @@ import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination,
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert,
   Autocomplete, Grid, Divider, Chip, Tooltip, ToggleButtonGroup, ToggleButton,
-  FormControlLabel, Checkbox, LinearProgress
+  LinearProgress
 } from '@mui/material';
 import {
   Add as AddIcon, Search as SearchIcon, Edit as EditIcon, Delete as DeleteIcon,
@@ -39,7 +39,6 @@ const PerformaInvoice = () => {
   const [invoices, setInvoices] = useState([]);
   const [ledgers, setLedgers] = useState([]);
   const [items, setItems] = useState([]);
-  const [customerPOs, setCustomerPOs] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -60,10 +59,7 @@ const PerformaInvoice = () => {
   const [piDate, setPiDate] = useState(todayDate);
   const [deliveryDate, setDeliveryDate] = useState('');
   const [ledgerId, setLedgerId] = useState(null);
-  const [customerPoId, setCustomerPoId] = useState(null);
-  const [customerPoNo, setCustomerPoNo] = useState('');
   const [status, setStatus] = useState('Ordered');
-  const [updateStockDirectly, setUpdateStockDirectly] = useState(false);
   const [remark, setRemark] = useState('');
   const [gridRows, setGridRows] = useState([{ ...emptyRow }]);
 
@@ -113,11 +109,18 @@ const PerformaInvoice = () => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {
-          const allowedGroups = ['sundry creditors', 'vendor', 'party', 'supplier', 'sundry debtors'];
           setLedgers(data.filter(l => {
+            if (!l) return false;
             if (!l.AccountGroupName) return true;
             const gn = l.AccountGroupName.trim().toLowerCase();
-            return allowedGroups.some(g => gn.includes(g));
+            return (
+              gn.includes('debtor') ||
+              gn.includes('creditor') ||
+              gn.includes('party') ||
+              gn.includes('vendor') ||
+              gn.includes('customer') ||
+              gn.includes('supplier')
+            );
           }));
         }
       }
@@ -138,18 +141,6 @@ const PerformaInvoice = () => {
     }
   };
 
-  const fetchCustomerPOs = async () => {
-    try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/purchase-orders`);
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) setCustomerPOs(data);
-      }
-    } catch (err) {
-      console.error('Error fetching customer POs:', err);
-    }
-  };
-
   const fetchCompanyProfile = async () => {
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/company-profile`);
@@ -166,7 +157,6 @@ const PerformaInvoice = () => {
     fetchInvoices();
     fetchLedgers();
     fetchItems();
-    fetchCustomerPOs();
     fetchCompanyProfile();
   }, [filterParamPiNo, filterParamPoId]);
 
@@ -214,10 +204,7 @@ const PerformaInvoice = () => {
     setPiDate(todayDate);
     setDeliveryDate('');
     setLedgerId(null);
-    setCustomerPoId(null);
-    setCustomerPoNo('');
     setStatus('Ordered');
-    setUpdateStockDirectly(false);
     setRemark('');
     setGridRows([{ ...emptyRow }]);
 
@@ -243,10 +230,7 @@ const PerformaInvoice = () => {
     setPiDate(inv.PIDATE ? inv.PIDATE.split('T')[0] : todayDate);
     setDeliveryDate(inv.DELIVERYDATE ? inv.DELIVERYDATE.split('T')[0] : '');
     setLedgerId(inv.LEDGERID);
-    setCustomerPoId(inv.CUSTOMERPOID || null);
-    setCustomerPoNo(inv.CUSTOMERPONO || '');
     setStatus(inv.STATUS || 'Ordered');
-    setUpdateStockDirectly(false);
     setRemark(inv.REMARK || '');
 
     if (inv.Details && inv.Details.length > 0) {
@@ -295,11 +279,11 @@ const PerformaInvoice = () => {
       PINO: piNo.trim(),
       PIDATE: piDate,
       LEDGERID: ledgerId,
-      CUSTOMERPOID: customerPoId || null,
-      CUSTOMERPONO: customerPoNo || null,
+      CUSTOMERPOID: null,
+      CUSTOMERPONO: null,
       DELIVERYDATE: deliveryDate || null,
       STATUS: status || 'Ordered',
-      updateStockDirectly: updateStockDirectly,
+      updateStockDirectly: false,
       REMARK: remark || null,
       CREATEDBY: username,
       UPDATEDBY: username,
@@ -429,12 +413,12 @@ const PerformaInvoice = () => {
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 59, 102);
-    doc.text('PERFORMA INVOICE / PURCHASE ORDER', 196, 18, { align: 'right' });
+    doc.text('PURCHASE ORDER', 196, 18, { align: 'right' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(60);
-    doc.text(`PI No: ${inv.PINO}`, 196, 24, { align: 'right' });
+    doc.text(`PO No: ${inv.PINO}`, 196, 24, { align: 'right' });
     const formattedDate = inv.PIDATE ? new Date(inv.PIDATE).toLocaleDateString('en-GB') : '-';
     doc.text(`Date: ${formattedDate}`, 196, 28, { align: 'right' });
     if (inv.DELIVERYDATE) {
@@ -582,7 +566,7 @@ const PerformaInvoice = () => {
           </Box>
           <Box>
             <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66' }}>
-              Performa Invoices (Supplier Orders)
+              Purchase Orders (Supplier Orders)
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Procure missing and required stock items from vendors with automated Purchase/Inward tracking
@@ -606,7 +590,7 @@ const PerformaInvoice = () => {
             disabled={!hasAddPermission()}
             sx={{ backgroundColor: '#0F3B66', textTransform: 'none', fontWeight: 600, '&:hover': { backgroundColor: '#0c2f52' } }}
           >
-            New Performa Invoice
+            New Purchase Order
           </Button>
         </Box>
       </Box>
@@ -616,7 +600,7 @@ const PerformaInvoice = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
-              Total Performa Invoices
+              Total Purchase Orders
             </Typography>
             <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66', mt: 0.5 }}>
               {totalCount}
@@ -660,7 +644,7 @@ const PerformaInvoice = () => {
         <Toolbar sx={{ pl: { sm: 2 }, pr: { xs: 1, sm: 2 }, py: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1.5, bgcolor: '#ffffff', borderBottom: '1px solid #f1f5f9' }}>
           <TextField
             size="small"
-            placeholder="Search PI No, Vendor, Customer PO..."
+            placeholder="Search PO No, Vendor..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon color="action" fontSize="small" /></InputAdornment> }}
@@ -720,12 +704,12 @@ const PerformaInvoice = () => {
             severity="info"
             action={
               <Button color="inherit" size="small" onClick={() => { setSearchParams({}); fetchInvoices(); }}>
-                Show All Invoices
+                Show All Orders
               </Button>
             }
             sx={{ mx: 2, mt: 1.5 }}
           >
-            Filtering by Performa Invoice <strong>{filterParamPiNo}</strong>.
+            Filtering by Purchase Order <strong>{filterParamPiNo}</strong>.
           </Alert>
         )}
 
@@ -734,10 +718,9 @@ const PerformaInvoice = () => {
           <Table size="small" sx={{ minWidth: 950 }}>
             <TableHead sx={{ backgroundColor: '#f8fafc' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PI Number</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PI Date</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PO Number</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>PO Date</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Vendor / Supplier</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Customer PO Ref</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }} align="right">Items</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }} align="right">Ordered Qty</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }} align="right">Received Qty</TableCell>
@@ -772,19 +755,6 @@ const PerformaInvoice = () => {
                         <Typography variant="caption" color="text.secondary">
                           {inv.City}
                         </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {inv.CUSTOMERPONO ? (
-                        <Chip
-                          size="small"
-                          label={`PO: ${inv.CUSTOMERPONO}`}
-                          variant="outlined"
-                          color="primary"
-                          sx={{ fontWeight: 600, fontSize: '0.72rem', height: 22 }}
-                        />
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">-</Typography>
                       )}
                     </TableCell>
                     <TableCell align="right">{inv.TotalItems ?? (inv.Details ? inv.Details.length : 0)}</TableCell>
@@ -822,7 +792,7 @@ const PerformaInvoice = () => {
                           <ViewIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Print Performa Invoice">
+                      <Tooltip title="Print Purchase Order">
                         <IconButton
                           size="small"
                           color="secondary"
@@ -876,7 +846,7 @@ const PerformaInvoice = () => {
               {filteredInvoices.length === 0 && !loading && (
                 <TableRow>
                   <TableCell colSpan={11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                    No Performa Invoices found matching your search.
+                    No Purchase Orders found matching your search.
                   </TableCell>
                 </TableRow>
               )}
@@ -904,7 +874,7 @@ const PerformaInvoice = () => {
       >
         <DialogTitle sx={{ backgroundColor: '#0F3B66', color: 'white', py: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            {editingId ? `Edit Performa Invoice (${piNo})` : 'New Performa Invoice'}
+            {editingId ? `Edit Purchase Order (${piNo})` : 'New Purchase Order'}
           </Typography>
         </DialogTitle>
         <DialogContent sx={{ p: 2.5, backgroundColor: '#f8fafc' }}>
@@ -913,37 +883,54 @@ const PerformaInvoice = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={12} sm={6} md={2}>
                 <TextField
                   fullWidth
                   size="small"
-                  label="PI Number"
+                  label="PO Number"
                   value={piNo}
                   onChange={(e) => setPiNo(e.target.value)}
                   required
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={12} sm={6} md={2}>
                 <TextField
                   fullWidth
                   size="small"
                   type="date"
-                  label="PI Date"
+                  label="PO Date"
                   value={piDate}
                   onChange={(e) => setPiDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
                   required
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid item xs={12} sm={6} md={5}>
                 <Autocomplete
+                  size="small"
                   options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.LedgerName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === ledgerId) || null}
                   onChange={(e, val) => setLedgerId(val ? val.Id : null)}
-                  renderInput={(params) => <TextField {...params} label="Vendor / Supplier" size="small" required fullWidth />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Vendor / Supplier"
+                      placeholder="Select Vendor"
+                      size="small"
+                      required
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
@@ -957,21 +944,7 @@ const PerformaInvoice = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
-                <Autocomplete
-                  options={customerPOs}
-                  getOptionLabel={(option) => option ? `${option.PONO} - ${option.LedgerName || ''}` : ''}
-                  value={customerPOs.find(p => p.ID === customerPoId || p.PONO === customerPoNo) || null}
-                  onChange={(e, val) => {
-                    setCustomerPoId(val ? val.ID : null);
-                    setCustomerPoNo(val ? val.PONO : '');
-                  }}
-                  renderInput={(params) => <TextField {...params} label="Customer PO Reference (Optional)" size="small" fullWidth />}
-                  fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6} md={8}>
+              <Grid item xs={12}>
                 <TextField
                   fullWidth
                   size="small"
@@ -981,25 +954,6 @@ const PerformaInvoice = () => {
                   placeholder="e.g. Urgent shipment, payment terms, transporter details"
                 />
               </Grid>
-
-              {!editingId && (
-                <Grid item xs={12}>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={updateStockDirectly}
-                        onChange={(e) => setUpdateStockDirectly(e.target.checked)}
-                        color="success"
-                      />
-                    }
-                    label={
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: updateStockDirectly ? '#16a34a' : 'text.primary' }}>
-                        ⚡ Directly update stock upon creating order (auto-inward stock to inventory)
-                      </Typography>
-                    }
-                  />
-                </Grid>
-              )}
             </Grid>
           </Paper>
 
@@ -1007,7 +961,7 @@ const PerformaInvoice = () => {
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, boxShadow: 'none' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F3B66' }}>
-                Performa Order Line Items
+                Purchase Order Line Items
               </Typography>
               <Button
                 size="small"
@@ -1021,13 +975,13 @@ const PerformaInvoice = () => {
             </Box>
 
             <TableContainer sx={{ maxHeight: '35vh' }}>
-              <Table size="small" stickyHeader>
+              <Table size="small" stickyHeader sx={{ minWidth: 850 }}>
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 700, width: '40%' }}>Item (Code / SubCode / Name)</TableCell>
-                    <TableCell sx={{ fontWeight: 700, width: '15%' }} align="right">Order Qty</TableCell>
-                    <TableCell sx={{ fontWeight: 700, width: '12%' }}>Unit</TableCell>
-                    <TableCell sx={{ fontWeight: 700, width: '14%' }} align="right">Rate (₹)</TableCell>
+                    <TableCell sx={{ fontWeight: 700, width: '45%', minWidth: 260 }}>Item (Code / SubCode / Name)</TableCell>
+                    <TableCell sx={{ fontWeight: 700, width: '13%' }} align="right">Order Qty</TableCell>
+                    <TableCell sx={{ fontWeight: 700, width: '10%' }}>Unit</TableCell>
+                    <TableCell sx={{ fontWeight: 700, width: '13%' }} align="right">Rate (₹)</TableCell>
                     <TableCell sx={{ fontWeight: 700, width: '14%' }} align="right">Amount (₹)</TableCell>
                     <TableCell sx={{ fontWeight: 700, width: '5%' }} align="center">Action</TableCell>
                   </TableRow>
@@ -1040,7 +994,7 @@ const PerformaInvoice = () => {
 
                     return (
                       <TableRow key={idx}>
-                        <TableCell>
+                        <TableCell sx={{ minWidth: 260 }}>
                           <Autocomplete
                             size="small"
                             options={items}
@@ -1049,11 +1003,14 @@ const PerformaInvoice = () => {
                               const sub = option.SubCode ? ` (${option.SubCode})` : '';
                               return `${option.ItemCode}${sub} - ${option.ItemName}`;
                             }}
+                            isOptionEqualToValue={(option, val) => !val || (option?.ItemCode === val?.ItemCode && (option?.SubCode || '') === (val?.SubCode || ''))}
                             value={selectedItem || null}
                             onChange={(e, val) => handleItemSelect(idx, val)}
                             renderInput={(params) => <TextField {...params} placeholder="Select Item" size="small" fullWidth />}
                             fullWidth
-                            slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                            autoHighlight
+                            openOnFocus
+                            sx={{ minWidth: 260, width: '100%' }}
                           />
                         </TableCell>
                         <TableCell align="right">
@@ -1140,7 +1097,7 @@ const PerformaInvoice = () => {
             onClick={() => handleSaveInvoice(false)}
             sx={{ backgroundColor: '#0F3B66', textTransform: 'none', fontWeight: 600, '&:hover': { backgroundColor: '#0c2f52' } }}
           >
-            {editingId ? 'Update Performa Invoice' : 'Save Performa Invoice'}
+            {editingId ? 'Update Purchase Order' : 'Save Purchase Order'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1155,7 +1112,7 @@ const PerformaInvoice = () => {
         >
           <DialogTitle sx={{ backgroundColor: '#0F3B66', color: 'white', py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-              Performa Invoice: {viewInvoice.PINO}
+              Purchase Order: {viewInvoice.PINO}
             </Typography>
             <IconButton size="small" onClick={() => setViewDialogOpen(false)} sx={{ color: 'white' }}>
               <CloseIcon />
@@ -1164,20 +1121,14 @@ const PerformaInvoice = () => {
           <DialogContent sx={{ p: 2.5, backgroundColor: '#f8fafc' }}>
             <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5 }}>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
+                <Grid item xs={12} sm={6}>
                   <Typography variant="caption" color="text.secondary">Vendor / Supplier</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>{viewInvoice.LedgerName}</Typography>
                 </Grid>
-                <Grid item xs={6} sm={4}>
-                  <Typography variant="caption" color="text.secondary">PI Date</Typography>
+                <Grid item xs={12} sm={6}>
+                  <Typography variant="caption" color="text.secondary">PO Date</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>
                     {viewInvoice.PIDATE ? viewInvoice.PIDATE.split('T')[0] : '-'}
-                  </Typography>
-                </Grid>
-                <Grid item xs={6} sm={4}>
-                  <Typography variant="caption" color="text.secondary">Customer PO Ref</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                    {viewInvoice.CUSTOMERPONO || '-'}
                   </Typography>
                 </Grid>
               </Grid>
@@ -1294,10 +1245,10 @@ const PerformaInvoice = () => {
         </DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 1.5 }}>
-            Are you sure you want to directly receive the remaining pending items from Performa Invoice <strong>{invoiceToReceive?.PINO}</strong>?
+            Are you sure you want to directly receive the remaining pending items from Purchase Order <strong>{invoiceToReceive?.PINO}</strong>?
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            This will immediately increase current inventory stock in Item Master by the pending quantities and mark this Performa Invoice as Completed.
+            This will immediately increase current inventory stock in Item Master by the pending quantities and mark this Purchase Order as Completed.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
@@ -1321,8 +1272,8 @@ const PerformaInvoice = () => {
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Delete Performa Invoice"
-        message={`Are you sure you want to delete Performa Invoice "${invoiceToDelete?.PINO}"? This action cannot be undone.`}
+        title="Delete Purchase Order"
+        message={`Are you sure you want to delete Purchase Order "${invoiceToDelete?.PINO}"? This action cannot be undone.`}
       />
 
       {/* PDF Preview Modal */}
@@ -1334,7 +1285,7 @@ const PerformaInvoice = () => {
           setPreviewUrl('');
         }}
         pdfUrl={previewUrl}
-        title="Performa Invoice Document"
+        title="Purchase Order Document"
       />
     </Box>
   );

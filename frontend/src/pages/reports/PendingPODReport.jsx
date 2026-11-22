@@ -570,7 +570,7 @@ const PendingPODReport = () => {
             </FormControl>
           </Grid>
 
-          <Grid item xs={6} sm={3} md={1.5}>
+          <Grid item xs={6} sm={3} md={2}>
             <TextField
               label="From Date"
               type="date"
@@ -582,7 +582,7 @@ const PendingPODReport = () => {
             />
           </Grid>
 
-          <Grid item xs={6} sm={3} md={1.5}>
+          <Grid item xs={6} sm={3} md={2}>
             <TextField
               label="To Date"
               type="date"

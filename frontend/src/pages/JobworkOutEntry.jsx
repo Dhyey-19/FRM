@@ -103,11 +103,18 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
       const data = await response.json();
       if (response.ok && Array.isArray(data)) {
-        const allowedGroups = ['sundry debtors', 'sundry creditors', 'party', 'vendor'];
         setLedgers(data.filter(l => {
-          if (!l.AccountGroupName) return false;
-          const groupName = l.AccountGroupName.trim().toLowerCase();
-          return allowedGroups.includes(groupName);
+          if (!l) return false;
+          if (!l.AccountGroupName) return true;
+          const gn = l.AccountGroupName.trim().toLowerCase();
+          return (
+            gn.includes('debtor') ||
+            gn.includes('creditor') ||
+            gn.includes('party') ||
+            gn.includes('vendor') ||
+            gn.includes('customer') ||
+            gn.includes('supplier')
+          );
         }));
       }
     } catch (error) {
@@ -850,30 +857,34 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={3} md={1.5}>
+              <Grid item xs={12} sm={3} md={1}>
                 <FormControlLabel
                   control={<Checkbox checked={bill} onChange={(e) => setBill(e.target.checked)} />}
                   label="Bill"
                 />
               </Grid>
-              <Grid item xs={12} sm={4.5} md={2}>
+              <Grid item xs={12} sm={4} md={2}>
                 <TextField fullWidth label="Challan No" size="small" value={jwOutwardNo} onChange={(e) => setJwOutwardNo(e.target.value)} required />
               </Grid>
-              <Grid item xs={12} sm={4.5} md={2}>
+              <Grid item xs={12} sm={5} md={2}>
                 <TextField fullWidth label="Date" type="date" size="small" value={jwOutwardDate} onChange={(e) => setJwOutwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Autocomplete
+                  size="small"
                   options={departments}
                   disabled={Boolean(editingId)}
-                  getOptionLabel={(option) => option.DeptName || ''}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.DeptName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.DeptID === val?.DeptID}
                   value={departments.find(d => d.DeptID === deptId) || null}
                   onChange={(e, newValue) => {
                     const newDeptId = newValue ? newValue.DeptID : 1;
                     if (newDeptId !== deptId) {
                       setDeptId(newDeptId);
                       if (!editingId) {
-                        // At add time: clean / reset form data when department changes before save
                         setGridRows([{ ...emptyRow }]);
                         setLedgerId(null);
                         setRemark('');
@@ -884,25 +895,45 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
                     <TextField 
                       {...params} 
                       label="From Department *" 
+                      placeholder="Select Department"
                       size="small" 
                       required 
                       fullWidth 
+                      InputLabelProps={{ shrink: true }}
                       helperText={editingId ? "Department cannot be changed in edit mode" : ""}
                     />
                   )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3.5}>
+              <Grid item xs={12} sm={6} md={4}>
                 <Autocomplete
+                  size="small"
                   options={ledgers}
-                  getOptionLabel={(option) => option.LedgerName || ''}
+                  getOptionLabel={(option) => {
+                    if (!option) return '';
+                    return typeof option === 'string' ? option : (option.LedgerName || '');
+                  }}
+                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === ledgerId) || null}
                   onChange={(e, newValue) => setLedgerId(newValue ? newValue.Id : null)}
-                  renderInput={(params) => <TextField {...params} label="Ledger / Party" size="small" required fullWidth />}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Ledger / Party"
+                      placeholder="Select Ledger / Party"
+                      size="small"
+                      required
+                      fullWidth
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  )}
                   fullWidth
-                  slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%' } } }}
+                  autoHighlight
+                  openOnFocus
+                  sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
             </Grid>
@@ -954,8 +985,9 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
               <TableBody>
                 {gridRows.map((row, index) => (
                   <TableRow key={index} sx={{ '& td': { py: 0.5, px: 1 } }}>
-                    <TableCell>
+                    <TableCell sx={{ minWidth: 260 }}>
                       <Autocomplete
+                        size="small"
                         options={getRowItemOptions(row.ITEMCODE, row.SUBCODE)}
                         isOptionEqualToValue={(option, value) => option?.ItemCode === value?.ItemCode && (option?.SubCode || '') === (value?.SubCode || '')}
                         getOptionLabel={(option) => {
@@ -976,10 +1008,13 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
                             {...params} 
                             placeholder={departmentItems.length > 0 ? "Select Item" : "No Dept Items"} 
                             size="small" 
+                            fullWidth
                           />
                         )}
                         fullWidth
-                        slotProps={{ paper: { sx: { width: 'max-content', minWidth: '100%', maxWidth: 450 } } }}
+                        autoHighlight
+                        openOnFocus
+                        sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
                     <TableCell><TextField size="small" placeholder="Process" value={row.PROCESS || ''} onChange={(e) => handleRowChange(index, 'PROCESS', e.target.value)} fullWidth /></TableCell>
