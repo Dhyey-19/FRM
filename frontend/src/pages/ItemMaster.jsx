@@ -975,11 +975,7 @@ const ItemMaster = () => {
             
             {/* Sourcing Category & Sanitary Item Category */}
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-<<<<<<< HEAD
               <FormControl fullWidth size="small" sx={{ flex: 1 }}>
-=======
-              <FormControl fullWidth size="small" sx={{ minWidth: { sm: 320 } }}>
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                 <InputLabel id="item-category-label">Sourcing Category *</InputLabel>
                 <Select
                   labelId="item-category-label"
@@ -1112,27 +1108,8 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
-<<<<<<< HEAD
                 sx={{ flex: 1 }}
                 renderInput={(params) => <TextField {...params} label="Item Type" />}
-=======
-                sx={{ flex: 1.5, minWidth: { sm: 300 } }}
-                slotProps={{
-                  popper: {
-                    sx: { minWidth: 340 }
-                  }
-                }}
-                renderInput={(params) => (
-                  <TextField 
-                    {...params} 
-                    label="Item Type" 
-                    InputProps={{
-                      ...params.InputProps,
-                      sx: { '& input': { whiteSpace: 'nowrap', textOverflow: 'ellipsis' } }
-                    }}
-                  />
-                )}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
               />
               <Autocomplete
                 autoHighlight
@@ -1145,16 +1122,7 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
-<<<<<<< HEAD
                 sx={{ flex: 1 }}
-=======
-                sx={{ flex: 1, minWidth: { sm: 160 } }}
-                renderOption={(props, option) => (
-                  <li {...props} key={option} style={{ whiteSpace: 'nowrap' }}>
-                    {option}
-                  </li>
-                )}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                 renderInput={(params) => <TextField {...params} label="Unit *" required />}
               />
             </Box>
@@ -1170,32 +1138,8 @@ const ItemMaster = () => {
                 }}
                 fullWidth
                 size="small"
-<<<<<<< HEAD
                 sx={{ flex: 1 }}
                 renderInput={(params) => <TextField {...params} label="Series Name" />}
-=======
-                sx={{ minWidth: { sm: 300 } }}
-                slotProps={{
-                  popper: {
-                    sx: { minWidth: 320 }
-                  }
-                }}
-                renderOption={(props, option) => (
-                  <li {...props} key={option} style={{ whiteSpace: 'nowrap' }}>
-                    {option}
-                  </li>
-                )}
-                renderInput={(params) => (
-                  <TextField 
-                    {...params} 
-                    label="Series Name" 
-                    InputProps={{
-                      ...params.InputProps,
-                      sx: { '& input': { whiteSpace: 'nowrap', textOverflow: 'ellipsis' } }
-                    }}
-                  />
-                )}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
               />
             </Box>
 

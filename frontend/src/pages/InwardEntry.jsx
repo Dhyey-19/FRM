@@ -1062,19 +1062,19 @@ const InwardEntry = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={3} md={1}>
+              <Grid size={{ xs: 6, sm: 2, md: 1 }}>
                 <FormControlLabel
                   control={<Checkbox checked={bill} onChange={(e) => setBill(e.target.checked)} />}
                   label="Bill"
                 />
               </Grid>
-              <Grid item xs={12} sm={4} md={2}>
+              <Grid size={{ xs: 6, sm: 3, md: 2 }}>
                 <TextField fullWidth label="Inward No" size="small" value={InwardNo} onChange={(e) => setInwardNo(e.target.value)} required />
               </Grid>
-              <Grid item xs={12} sm={5} md={2}>
+              <Grid size={{ xs: 12, sm: 3, md: 2 }}>
                 <TextField fullWidth label="Date" type="date" size="small" value={InwardDate} onChange={(e) => setInwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <Autocomplete
                   size="small"
                   options={ledgers}
@@ -1096,13 +1096,35 @@ const InwardEntry = () => {
                       InputLabelProps={{ shrink: true }}
                     />
                   )}
+                  renderOption={(props, option) => {
+                    const { key, ...otherProps } = props;
+                    const name = typeof option === 'string' ? option : option.LedgerName;
+                    const city = typeof option === 'object' ? [option.City, option.State].filter(Boolean).join(', ') : '';
+                    const grp = typeof option === 'object' ? option.AccountGroupName : '';
+                    return (
+                      <Box component="li" key={key || option.Id || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.75 }}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>{name}</Typography>
+                          {city && <Typography variant="caption" sx={{ color: '#64748b' }}>{city}</Typography>}
+                        </Box>
+                        {grp && (
+                          <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569' }} />
+                        )}
+                      </Box>
+                    );
+                  }}
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   fullWidth
                   autoHighlight
                   openOnFocus
                   sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
                   size="small"
                   options={piList}
@@ -1120,6 +1142,11 @@ const InwardEntry = () => {
                       InputLabelProps={{ shrink: true }}
                     />
                   )}
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 320, width: 'max-content', maxWidth: 600, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   fullWidth
                   autoHighlight
                   openOnFocus
@@ -1155,7 +1182,7 @@ const InwardEntry = () => {
                   variant="contained" 
                   color="primary" 
                   onClick={handleLoadItemsFromPI}
-                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.5, px: 2, boxShadow: '0 2px 6px rgba(15, 59, 102, 0.2)' }}
+                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.75, px: 2, whiteSpace: 'nowrap', flexShrink: 0, boxShadow: '0 2px 6px rgba(15, 59, 102, 0.2)' }}
                 >
                   📥 Load Items from Purchase Order
                 </Button>
@@ -1225,6 +1252,11 @@ const InwardEntry = () => {
                           fullWidth
                           autoHighlight
                           openOnFocus
+                          slotProps={{
+                            paper: {
+                              sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                            }
+                          }}
                           sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
@@ -1255,10 +1287,10 @@ const InwardEntry = () => {
           {/* Footer Section */}
           <Paper sx={{ p: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={8}>
+              <Grid size={{ xs: 12, sm: 8 }}>
                 <TextField fullWidth label="Remarks" size="small" value={remark} onChange={(e) => setRemark(e.target.value)} multiline rows={3} />
               </Grid>
-              <Grid item xs={12} sm={4}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant="body2">Sub Total:</Typography>

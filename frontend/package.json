@@ -1,11 +1,7 @@
 {
   "name": "frm-bbp-frontend",
   "private": true,
-<<<<<<< HEAD
   "version": "20261122.0.0",
-=======
-  "version": "20261118.0.0",
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
   "type": "module",
   "scripts": {
     "dev": "vite",

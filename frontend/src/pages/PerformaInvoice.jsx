@@ -597,7 +597,7 @@ const PerformaInvoice = () => {
 
       {/* Summary KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 2.5 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
               Total Purchase Orders
@@ -607,7 +607,7 @@ const PerformaInvoice = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
               Active / In-Transit
@@ -617,7 +617,7 @@ const PerformaInvoice = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
               Fully Received
@@ -627,7 +627,7 @@ const PerformaInvoice = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <Paper sx={{ p: 2, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, textTransform: 'uppercase' }}>
               Total Order Value
@@ -883,7 +883,7 @@ const PerformaInvoice = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={6} md={2}>
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -893,7 +893,7 @@ const PerformaInvoice = () => {
                   required
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={2}>
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -905,7 +905,7 @@ const PerformaInvoice = () => {
                   required
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={5}>
+              <Grid size={{ xs: 12, sm: 12, md: 5 }}>
                 <Autocomplete
                   size="small"
                   options={ledgers}
@@ -927,13 +927,35 @@ const PerformaInvoice = () => {
                       InputLabelProps={{ shrink: true }}
                     />
                   )}
+                  renderOption={(props, option) => {
+                    const { key, ...otherProps } = props;
+                    const name = typeof option === 'string' ? option : option.LedgerName;
+                    const city = typeof option === 'object' ? [option.City, option.State].filter(Boolean).join(', ') : '';
+                    const grp = typeof option === 'object' ? option.AccountGroupName : '';
+                    return (
+                      <Box component="li" key={key || option.Id || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.75 }}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>{name}</Typography>
+                          {city && <Typography variant="caption" sx={{ color: '#64748b' }}>{city}</Typography>}
+                        </Box>
+                        {grp && (
+                          <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569' }} />
+                        )}
+                      </Box>
+                    );
+                  }}
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   fullWidth
                   autoHighlight
                   openOnFocus
                   sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -944,7 +966,7 @@ const PerformaInvoice = () => {
                   InputLabelProps={{ shrink: true }}
                 />
               </Grid>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1010,6 +1032,11 @@ const PerformaInvoice = () => {
                             fullWidth
                             autoHighlight
                             openOnFocus
+                            slotProps={{
+                              paper: {
+                                sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                              }
+                            }}
                             sx={{ minWidth: 260, width: '100%' }}
                           />
                         </TableCell>
@@ -1121,11 +1148,11 @@ const PerformaInvoice = () => {
           <DialogContent sx={{ p: 2.5, backgroundColor: '#f8fafc' }}>
             <Paper sx={{ p: 2, mb: 2, border: '1px solid #e2e8f0', borderRadius: 1.5 }}>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="caption" color="text.secondary">Vendor / Supplier</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>{viewInvoice.LedgerName}</Typography>
                 </Grid>
-                <Grid item xs={12} sm={6}>
+                <Grid size={{ xs: 12, sm: 6 }}>
                   <Typography variant="caption" color="text.secondary">PO Date</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>
                     {viewInvoice.PIDATE ? viewInvoice.PIDATE.split('T')[0] : '-'}

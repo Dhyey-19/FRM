@@ -1141,7 +1141,6 @@ const CRM = ({ initialTab = 0 }) => {
                       <TableRow sx={{ '& th': { bgcolor: '#f8fafc', fontWeight: 700, fontSize: '0.8rem', color: '#334155' } }}>
                         <TableCell width={90}>Date</TableCell>
                         <TableCell minWidth={140}>Customer</TableCell>
-                        <TableCell width={80}>Country</TableCell>
                         <TableCell minWidth={110}>Contact</TableCell>
                         <TableCell minWidth={160}>Product / Requirement</TableCell>
                         <TableCell width={110}>Stage</TableCell>
@@ -1180,10 +1179,6 @@ const CRM = ({ initialTab = 0 }) => {
                                     via {row.Source}
                                   </Typography>
                                 )}
-                              </TableCell>
-
-                              <TableCell sx={{ fontSize: '0.78rem' }}>
-                                {row.Country}
                               </TableCell>
 
                               <TableCell sx={{ fontSize: '0.78rem', color: '#334155' }}>
@@ -1815,7 +1810,7 @@ const CRM = ({ initialTab = 0 }) => {
               </Typography>
 
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={4} md={3}>
+                <Grid size={{ xs: 12, sm: 4, md: 3 }}>
                   <TextField
                     fullWidth
                     required
@@ -1828,7 +1823,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={8} md={9}>
+                <Grid size={{ xs: 12, sm: 8, md: 9 }}>
                   <Autocomplete
                     freeSolo
                     forcePopupIcon={true}
@@ -1892,6 +1887,11 @@ const CRM = ({ initialTab = 0 }) => {
                         </Box>
                       );
                     }}
+                    slotProps={{
+                      paper: {
+                        sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      }
+                    }}
                     fullWidth
                     autoHighlight
                     openOnFocus
@@ -1899,7 +1899,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={12} md={4}>
+                <Grid size={{ xs: 12, sm: 12, md: 4 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -1911,7 +1911,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                   <Autocomplete
                     freeSolo
                     forcePopupIcon={true}
@@ -1934,6 +1934,11 @@ const CRM = ({ initialTab = 0 }) => {
                         }}
                       />
                     )}
+                    slotProps={{
+                      paper: {
+                        sx: { minWidth: 260, width: 'max-content', maxWidth: 450, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      }
+                    }}
                     autoHighlight
                     openOnFocus
                     fullWidth
@@ -1941,7 +1946,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={6} md={4}>
+                <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                   <Autocomplete
                     freeSolo
                     forcePopupIcon={true}
@@ -1964,6 +1969,11 @@ const CRM = ({ initialTab = 0 }) => {
                         }}
                       />
                     )}
+                    slotProps={{
+                      paper: {
+                        sx: { minWidth: 260, width: 'max-content', maxWidth: 450, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      }
+                    }}
                     autoHighlight
                     openOnFocus
                     fullWidth
@@ -1994,7 +2004,7 @@ const CRM = ({ initialTab = 0 }) => {
               </Typography>
 
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={5} md={4}>
+                <Grid size={{ xs: 12, sm: 5, md: 4 }}>
                   <Autocomplete
                     freeSolo
                     forcePopupIcon={true}
@@ -2070,6 +2080,11 @@ const CRM = ({ initialTab = 0 }) => {
                         </Box>
                       );
                     }}
+                    slotProps={{
+                      paper: {
+                        sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      }
+                    }}
                     fullWidth
                     autoHighlight
                     openOnFocus
@@ -2077,7 +2092,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={7} md={8}>
+                <Grid size={{ xs: 12, sm: 7, md: 8 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2089,7 +2104,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={6} sm={3} md={3}>
+                <Grid size={{ xs: 6, sm: 3, md: 3 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2103,7 +2118,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={6} sm={3} md={3}>
+                <Grid size={{ xs: 6, sm: 3, md: 3 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2117,7 +2132,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={6} sm={3} md={3}>
+                <Grid size={{ xs: 6, sm: 3, md: 3 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2131,7 +2146,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={6} sm={3} md={3}>
+                <Grid size={{ xs: 6, sm: 3, md: 3 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2168,7 +2183,7 @@ const CRM = ({ initialTab = 0 }) => {
               </Typography>
 
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={4} md={4}>
+                <Grid size={{ xs: 12, sm: 4, md: 4 }}>
                   <FormControl fullWidth size="small">
                     <InputLabel shrink>Pipeline Stage</InputLabel>
                     <Select
@@ -2221,7 +2236,7 @@ const CRM = ({ initialTab = 0 }) => {
                   </FormControl>
                 </Grid>
 
-                <Grid item xs={12} sm={8} md={5}>
+                <Grid size={{ xs: 12, sm: 8, md: 5 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2233,7 +2248,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={12} md={3}>
+                <Grid size={{ xs: 12, sm: 12, md: 3 }}>
                   <TextField
                     fullWidth
                     size="small"
@@ -2245,7 +2260,7 @@ const CRM = ({ initialTab = 0 }) => {
                   />
                 </Grid>
 
-                <Grid item xs={12} sm={6} md={5}>
+                <Grid size={{ xs: 12, sm: 6, md: 5 }}>
                   <Autocomplete
                     freeSolo
                     forcePopupIcon={true}
@@ -2268,6 +2283,11 @@ const CRM = ({ initialTab = 0 }) => {
                         }}
                       />
                     )}
+                    slotProps={{
+                      paper: {
+                        sx: { minWidth: 260, width: 'max-content', maxWidth: 450, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      }
+                    }}
                     autoHighlight
                     openOnFocus
                     fullWidth
@@ -2277,7 +2297,7 @@ const CRM = ({ initialTab = 0 }) => {
 
                 {formData.Stage === 'Lost' ? (
                   <>
-                    <Grid item xs={12} sm={6} md={7}>
+                    <Grid size={{ xs: 12, sm: 6, md: 7 }}>
                       <TextField
                         fullWidth
                         size="small"
@@ -2288,7 +2308,7 @@ const CRM = ({ initialTab = 0 }) => {
                         InputLabelProps={{ shrink: true }}
                       />
                     </Grid>
-                    <Grid item xs={12}>
+                    <Grid size={{ xs: 12 }}>
                       <TextField
                         fullWidth
                         multiline
@@ -2303,7 +2323,7 @@ const CRM = ({ initialTab = 0 }) => {
                     </Grid>
                   </>
                 ) : (
-                  <Grid item xs={12} sm={6} md={7}>
+                  <Grid size={{ xs: 12, sm: 6, md: 7 }}>
                     <TextField
                       fullWidth
                       size="small"

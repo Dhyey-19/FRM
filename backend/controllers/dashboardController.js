@@ -714,11 +714,7 @@ exports.getDashboardNotifications = async (req, res) => {
     let statusMap = new Map();
     let closedRowsList = [];
     try {
-<<<<<<< HEAD
       await ensureNotificationStatusTable(pool);
-
-=======
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
       const statusRes = await pool.request().query(`
         SELECT NotificationId, NotificationType, Title, Message, Status, GeneratedAt, ClosedAt, ClosedBy, ClosedReason
         FROM NotificationLogStatus
@@ -1289,14 +1285,8 @@ exports.getDashboardNotifications = async (req, res) => {
         // Persist discovered open alert so its initial GeneratedAt timestamp is recorded
         try {
           const checkRes = await pool.request()
-<<<<<<< HEAD
             .input('CheckNotificationId', n.id)
             .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @CheckNotificationId');
-=======
-            .input('NotificationId', n.id)
-            .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @NotificationId');
-
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
           if (!checkRes.recordset || checkRes.recordset.length === 0) {
             await pool.request()
               .input('NotificationId', n.id)
@@ -1386,13 +1376,8 @@ exports.closeNotification = async (req, res) => {
     }
 
     const checkRes = await pool.request()
-<<<<<<< HEAD
       .input('CheckNotificationId', id)
       .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @CheckNotificationId');
-=======
-      .input('NotificationId', id)
-      .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @NotificationId');
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
 
     if (checkRes.recordset && checkRes.recordset.length > 0) {
       await pool.request()
@@ -1418,11 +1403,7 @@ exports.closeNotification = async (req, res) => {
         .input('ClosedReason', closedReason || 'Closed by user confirmation')
         .query(`
           INSERT INTO NotificationLogStatus (NotificationId, NotificationType, Title, Message, Status, GeneratedAt, ClosedAt, ClosedBy, ClosedReason, UpdatedAt)
-<<<<<<< HEAD
-          VALUES (@NotificationId, @NotificationType, @Title, @Message, 'Closed', GETDATE(), GETDATE(), @ClosedBy, @ClosedReason, GETDATE())
-=======
           VALUES (@NotificationId, @NotificationType, @Title, @Message, 'Closed', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, @ClosedBy, @ClosedReason, CURRENT_TIMESTAMP)
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
         `);
     }
 
@@ -1470,13 +1451,8 @@ exports.deleteNotification = async (req, res) => {
     }
 
     const checkRes = await pool.request()
-<<<<<<< HEAD
       .input('CheckNotificationId', id)
       .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @CheckNotificationId');
-=======
-      .input('NotificationId', id)
-      .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @NotificationId');
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
 
     if (checkRes.recordset && checkRes.recordset.length > 0) {
       await pool.request()
@@ -1499,16 +1475,10 @@ exports.deleteNotification = async (req, res) => {
         .input('Title', title ? String(title).slice(0, 255) : null)
         .input('Message', message ? String(message).slice(0, 1000) : null)
         .input('ClosedBy', currentUser)
-<<<<<<< HEAD
         .input('ClosedReason', 'Deleted by user')
         .query(`
           INSERT INTO NotificationLogStatus (NotificationId, NotificationType, Title, Message, Status, GeneratedAt, ClosedAt, ClosedBy, ClosedReason, UpdatedAt)
-          VALUES (@NotificationId, @NotificationType, @Title, @Message, 'Deleted', GETDATE(), GETDATE(), @ClosedBy, @ClosedReason, GETDATE())
-=======
-        .query(`
-          INSERT INTO NotificationLogStatus (NotificationId, NotificationType, Title, Message, Status, GeneratedAt, ClosedAt, ClosedBy, ClosedReason, UpdatedAt)
-          VALUES (@NotificationId, @NotificationType, @Title, @Message, 'Deleted', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, @ClosedBy, 'Deleted by user', CURRENT_TIMESTAMP)
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
+          VALUES (@NotificationId, @NotificationType, @Title, @Message, 'Deleted', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, @ClosedBy, @ClosedReason, CURRENT_TIMESTAMP)
         `);
     }
 
@@ -1539,13 +1509,8 @@ exports.deleteAllNotifications = async (req, res) => {
         }
 
         const checkRes = await pool.request()
-<<<<<<< HEAD
           .input('CheckNotificationId', id)
           .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @CheckNotificationId');
-=======
-          .input('NotificationId', id)
-          .query('SELECT 1 FROM NotificationLogStatus WHERE NotificationId = @NotificationId');
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
 
         if (checkRes.recordset && checkRes.recordset.length > 0) {
           await pool.request()
@@ -1562,11 +1527,7 @@ exports.deleteAllNotifications = async (req, res) => {
             .input('ClosedBy', currentUser)
             .query(`
               INSERT INTO NotificationLogStatus (NotificationId, Status, GeneratedAt, ClosedAt, ClosedBy, ClosedReason, UpdatedAt)
-<<<<<<< HEAD
-              VALUES (@NotificationId, 'Deleted', GETDATE(), GETDATE(), @ClosedBy, 'Deleted by user (bulk)', GETDATE())
-=======
               VALUES (@NotificationId, 'Deleted', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, @ClosedBy, 'Deleted by user (bulk)', CURRENT_TIMESTAMP)
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
             `);
         }
       }

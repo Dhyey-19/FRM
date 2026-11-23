@@ -33,13 +33,8 @@ import {
   UploadFile as UploadFileIcon,
   Code as CodeIcon,
   Security as SecurityIcon,
-<<<<<<< HEAD
-  SettingsBackupRestore as RestoreIcon,
-  WarningAmber as WarningAmberIcon
-=======
   Restore as RestoreIcon,
   CloudUpload as CloudUploadIcon
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
 } from '@mui/icons-material';
 import { APP_VERSION } from '../../config/version';
 
@@ -322,24 +317,6 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F3B66' }}>
-<<<<<<< HEAD
-            Database Backup & Restore (.bak)
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#64748b' }}>
-            Create full database backup snapshots or choose any .bak file to restore.
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-          <Button
-            variant="outlined"
-            color="warning"
-            startIcon={<UploadFileIcon />}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={creatingBackup || restoring}
-            sx={{ fontWeight: 600, textTransform: 'none' }}
-          >
-            Choose .bak to Restore
-=======
             Database Backups & Restore
           </Typography>
           <Typography variant="body2" sx={{ color: '#64748b' }}>
@@ -363,18 +340,13 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
             sx={{ fontWeight: 600 }}
           >
             {uploadingDb ? 'Uploading & Restoring...' : 'Upload & Restore .db'}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
           </Button>
           <Button
             variant="contained"
             color="primary"
             startIcon={creatingBackup ? <CircularProgress size={18} color="inherit" /> : <BackupIcon />}
             onClick={handleCreateBackup}
-<<<<<<< HEAD
-            disabled={creatingBackup || restoring}
-=======
             disabled={creatingBackup || uploadingDb || restoringBackup}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
             sx={{ fontWeight: 600 }}
           >
             {creatingBackup ? 'Creating Backup...' : 'Create Backup Now'}
@@ -406,19 +378,11 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
                 </TableCell>
                 <TableCell align="center">
                   <IconButton
-<<<<<<< HEAD
-                    color="warning"
-                    size="small"
-                    onClick={() => handleSelectExistingBackup(b.filename)}
-                    title="Restore Database from this backup"
-                    disabled={restoring}
-=======
                     color="secondary"
                     size="small"
                     onClick={() => setBackupToRestore(b.filename)}
                     title="Restore this backup"
                     disabled={restoringBackup}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                   >
                     <RestoreIcon fontSize="small" />
                   </IconButton>
@@ -448,11 +412,7 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
             {backups.length === 0 && !loadingBackups && (
               <TableRow>
                 <TableCell colSpan={7} align="center" sx={{ py: 3, color: '#94a3b8' }}>
-<<<<<<< HEAD
-                  No backup files yet. Click "Create Backup Now" or "Choose .bak to Restore" above.
-=======
                   No backup files yet. Click "Create Backup Now" above to create your first backup snapshot.
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
                 </TableCell>
               </TableRow>
             )}
@@ -467,55 +427,7 @@ export const SqlBackupPanel = ({ backups, loadingBackups, onRefresh, onSuccess, 
         </Table>
       </TableContainer>
 
-<<<<<<< HEAD
-      {/* Restore Confirmation Dialog */}
-      <Dialog 
-        open={confirmRestoreOpen} 
-        onClose={() => { if (!restoring) setConfirmRestoreOpen(false); }} 
-        maxWidth="sm" 
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 700, color: '#b45309', display: 'flex', alignItems: 'center', gap: 1 }}>
-          <WarningAmberIcon color="warning" /> Confirm Database Restore
-        </DialogTitle>
-        <DialogContent dividers>
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            <strong>Caution:</strong> Restoring will completely replace the current live database with data from this backup file. Any changes made after this backup was created will be lost.
-          </Alert>
-          <Typography variant="body1" sx={{ mb: 1, fontWeight: 600 }}>
-            File to restore:
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5 }}>
-            <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F3B66' }}>
-              {selectedBackupForRestore instanceof File ? selectedBackupForRestore.name : selectedBackupForRestore}
-            </Typography>
-            {selectedBackupForRestore instanceof File && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                Size: {(selectedBackupForRestore.size / (1024 * 1024)).toFixed(2)} MB
-              </Typography>
-            )}
-          </Paper>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setConfirmRestoreOpen(false)} color="inherit" disabled={restoring}>
-            Cancel
-          </Button>
-          <Button 
-            onClick={handleConfirmRestore} 
-            variant="contained" 
-            color="warning" 
-            disabled={restoring}
-            startIcon={restoring ? <CircularProgress size={16} color="inherit" /> : <RestoreIcon />}
-            sx={{ fontWeight: 700, textTransform: 'none' }}
-          >
-            {restoring ? 'Restoring Database...' : 'Confirm & Restore'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-=======
       {/* Delete Confirmation Dialog */}
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
       <Dialog open={Boolean(backupToDelete)} onClose={() => setBackupToDelete(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 700, color: '#dc2626' }}>
           Delete Backup File?

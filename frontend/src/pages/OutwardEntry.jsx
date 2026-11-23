@@ -1469,19 +1469,19 @@ const OutwardEntry = () => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} sm={3} md={1}>
+              <Grid size={{ xs: 6, sm: 2, md: 1 }}>
                 <FormControlLabel
                   control={<Checkbox checked={bill} onChange={handleBillChange} />}
                   label="Bill"
                 />
               </Grid>
-              <Grid item xs={12} sm={4} md={2}>
+              <Grid size={{ xs: 6, sm: 3, md: 2 }}>
                 <TextField fullWidth label="Outward No" size="small" value={outwardNo} onChange={(e) => setOutwardNo(e.target.value)} required />
               </Grid>
-              <Grid item xs={12} sm={5} md={2}>
+              <Grid size={{ xs: 12, sm: 3, md: 2 }}>
                 <TextField fullWidth label="Date" type="date" size="small" value={outwardDate} onChange={(e) => setOutwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
-              <Grid item xs={12} sm={6} md={4}>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <Autocomplete
                   size="small"
                   options={ledgers}
@@ -1503,13 +1503,35 @@ const OutwardEntry = () => {
                       InputLabelProps={{ shrink: true }}
                     />
                   )}
+                  renderOption={(props, option) => {
+                    const { key, ...otherProps } = props;
+                    const name = typeof option === 'string' ? option : option.LedgerName;
+                    const city = typeof option === 'object' ? [option.City, option.State].filter(Boolean).join(', ') : '';
+                    const grp = typeof option === 'object' ? option.AccountGroupName : '';
+                    return (
+                      <Box component="li" key={key || option.Id || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.75 }}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>{name}</Typography>
+                          {city && <Typography variant="caption" sx={{ color: '#64748b' }}>{city}</Typography>}
+                        </Box>
+                        {grp && (
+                          <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569' }} />
+                        )}
+                      </Box>
+                    );
+                  }}
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   fullWidth
                   autoHighlight
                   openOnFocus
                   sx={{ minWidth: 260, width: '100%' }}
                 />
               </Grid>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
                   size="small"
                   disabled={!ledgerId}
@@ -1532,6 +1554,11 @@ const OutwardEntry = () => {
                       fullWidth 
                     />
                   )}
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 320, width: 'max-content', maxWidth: 600, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   fullWidth
                   autoHighlight
                   openOnFocus
@@ -1560,7 +1587,7 @@ const OutwardEntry = () => {
                   variant="outlined" 
                   color="primary" 
                   onClick={handleImportPoItems}
-                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.3, px: 1.5 }}
+                  sx={{ textTransform: 'none', fontWeight: 600, py: 0.5, px: 2, whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
                   📥 Load Items from SO
                 </Button>
@@ -1679,6 +1706,11 @@ const OutwardEntry = () => {
                           fullWidth
                           autoHighlight
                           openOnFocus
+                          slotProps={{
+                            paper: {
+                              sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                            }
+                          }}
                           sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>

@@ -946,7 +946,7 @@ const StockTransfer = ({ user }) => {
           {/* Header Section */}
           <Paper sx={{ p: 2, mb: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
                   fullWidth
                   label="Manual Challan No"
@@ -957,10 +957,10 @@ const StockTransfer = ({ user }) => {
                   helperText={fromDeptId ? "Dept Wise Challan No (Editable)" : "Auto / Manual"}
                 />
               </Grid>
-              <Grid item xs={12} sm={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField fullWidth label="Transfer Date" type="date" size="small" value={moveDate} onChange={(e) => setMoveDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
-              <Grid item xs={12} sm={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
                   size="small"
                   options={departments.filter(d => d.DeptID !== toDeptId)}
@@ -998,10 +998,15 @@ const StockTransfer = ({ user }) => {
                   fullWidth
                   autoHighlight
                   openOnFocus
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 260, width: 'max-content', maxWidth: 500, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   sx={{ minWidth: 200, width: '100%' }}
                 />
               </Grid>
-              <Grid item xs={12} sm={3}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
                   size="small"
                   options={departments.filter(d => d.DeptID !== fromDeptId)}
@@ -1034,6 +1039,11 @@ const StockTransfer = ({ user }) => {
                   fullWidth
                   autoHighlight
                   openOnFocus
+                  slotProps={{
+                    paper: {
+                      sx: { minWidth: 260, width: 'max-content', maxWidth: 500, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                    }
+                  }}
                   sx={{ minWidth: 200, width: '100%' }}
                 />
               </Grid>
@@ -1077,6 +1087,11 @@ const StockTransfer = ({ user }) => {
                         fullWidth
                         autoHighlight
                         openOnFocus
+                        slotProps={{
+                          paper: {
+                            sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                          }
+                        }}
                         sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
@@ -1118,6 +1133,11 @@ const StockTransfer = ({ user }) => {
                         fullWidth
                         autoHighlight
                         openOnFocus
+                        slotProps={{
+                          paper: {
+                            sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                          }
+                        }}
                         sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
@@ -1155,6 +1175,11 @@ const StockTransfer = ({ user }) => {
                         fullWidth
                         autoHighlight
                         openOnFocus
+                        slotProps={{
+                          paper: {
+                            sx: { minWidth: 380, width: 'max-content', maxWidth: 700, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                          }
+                        }}
                         sx={{ minWidth: 260, width: '100%' }}
                       />
                     </TableCell>
@@ -1193,7 +1218,7 @@ const StockTransfer = ({ user }) => {
           {/* Footer Section */}
           <Paper sx={{ p: 2, border: '1px solid #e0e0e0', boxShadow: 'none' }}>
             <Grid container spacing={2}>
-              <Grid item xs={12}>
+              <Grid size={{ xs: 12 }}>
                 <TextField fullWidth label="Remarks (applies to all rows)" size="small" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </Grid>
             </Grid>

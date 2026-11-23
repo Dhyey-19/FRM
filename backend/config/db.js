@@ -264,7 +264,6 @@ async function getDatabase() {
       return String(val);
     });
 
-<<<<<<< HEAD
     // 5. Register DATEDIFF(part, startStr, endStr)
     dbInstance.create_function('DATEDIFF', (part, startStr, endStr) => {
       if (!startStr || !endStr) return 0;
@@ -285,24 +284,6 @@ async function getDatabase() {
         return Math.floor(diffMs / (1000 * 60));
       } else if (p === 'second' || p === 'ss' || p === 's') {
         return Math.floor(diffMs / 1000);
-=======
-    // 5. Register DATEDIFF(part, start, end)
-    dbInstance.create_function('DATEDIFF', (part, start, end) => {
-      if (!start || !end) return 0;
-      const d1 = new Date(start);
-      const d2 = new Date(end);
-      if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
-      const diffMs = d2.getTime() - d1.getTime();
-      const p = String(part || '').toLowerCase();
-      if (p === 'day' || p === 'd' || p === 'dd') {
-        return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      }
-      if (p === 'month' || p === 'm' || p === 'mm') {
-        return (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
-      }
-      if (p === 'year' || p === 'y' || p === 'yy' || p === 'yyyy') {
-        return d2.getFullYear() - d1.getFullYear();
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
       }
       return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     });
@@ -627,7 +608,6 @@ if (isMSSQL && nativeMssql) {
       type: 'sqlite',
       getPath: resolveDatabasePath
     },
-<<<<<<< HEAD
     resetPool: async () => {
       if (dbInstance) {
         try { dbInstance.close(); } catch (_) {}
@@ -635,12 +615,9 @@ if (isMSSQL && nativeMssql) {
         sqlitePoolInstance = null;
       }
     },
-    getDatabase
-=======
     getDatabase,
     resolveDatabasePath,
     resolveBackupDir,
     reloadDatabase
->>>>>>> fed756bb9bf6c6c7498de491cd03c9d67689d70b
   };
 }
