@@ -608,38 +608,61 @@ const UserMaster = () => {
                 3. Sidebar Menu Access Permissions
               </Typography>
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size="small" onClick={() => handleSelectAllMenus(true)} sx={{ fontSize: '0.75rem', p: 0.5 }}>
+                <Button size="small" onClick={() => handleSelectAllMenus(true)} disabled={formData.UserRole === 'ADMIN'} sx={{ fontSize: '0.75rem', p: 0.5 }}>
                   Select All
                 </Button>
-                <Button size="small" onClick={() => handleSelectAllMenus(false)} sx={{ fontSize: '0.75rem', p: 0.5, color: '#ef4444' }}>
+                <Button size="small" onClick={() => handleSelectAllMenus(false)} disabled={formData.UserRole === 'ADMIN'} sx={{ fontSize: '0.75rem', p: 0.5, color: '#ef4444' }}>
                   Clear All
                 </Button>
               </Box>
             </Box>
 
-            <Paper sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, maxHeight: 220, overflowY: 'auto', bgcolor: '#fafafa' }}>
-              {Object.entries(MENU_STRUCTURE).map(([category, items]) => (
-                <Box key={category} sx={{ mb: 1.5 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase' }}>
-                    {category}
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
-                    {items.map(item => (
-                      <FormControlLabel
-                        key={item.path}
-                        control={
-                          <Checkbox
-                            size="small"
-                            checked={formData.AllowedMenus.includes(item.path)}
-                            onChange={() => handleMenuToggle(item.path)}
-                          />
-                        }
-                        label={<Typography variant="caption" sx={{ color: '#334155' }}>{item.title}</Typography>}
-                      />
-                    ))}
+            <Paper sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, maxHeight: 250, overflowY: 'auto', bgcolor: formData.UserRole === 'ADMIN' ? '#f8fafc' : '#fafafa' }}>
+              {MENU_STRUCTURE.map((section, idx) => {
+                if (section.adminOnly) return null;
+
+                const renderCheckbox = (item) => {
+                  if (!item || !item.path) return null;
+                  return (
+                    <FormControlLabel
+                      key={item.path}
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={formData.UserRole === 'ADMIN' || formData.AllowedMenus.includes(item.path)}
+                          onChange={() => handleMenuToggle(item.path)}
+                          disabled={formData.UserRole === 'ADMIN'}
+                          sx={{ padding: '4px' }}
+                        />
+                      }
+                      label={<Typography variant="caption" sx={{ color: '#334155', fontSize: '0.82rem' }}>{item.title}</Typography>}
+                      sx={{ minWidth: '160px', m: 0, mr: 2 }}
+                    />
+                  );
+                };
+
+                return (
+                  <Box key={section.id || section.path || idx} sx={{ mb: 1.5 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase' }}>
+                      {section.title}
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', ml: 1, mt: 0.5 }}>
+                      {section.path && renderCheckbox(section)}
+                      {Array.isArray(section.children) && section.children.map(renderCheckbox)}
+                      {Array.isArray(section.groups) && section.groups.map(group => (
+                        <Box key={group.groupTitle} sx={{ width: '100%', mt: 0.5 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748b' }}>
+                            {group.groupTitle}
+                          </Typography>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', ml: 1 }}>
+                            {Array.isArray(group.children) && group.children.map(renderCheckbox)}
+                          </Box>
+                        </Box>
+                      ))}
+                    </Box>
                   </Box>
-                </Box>
-              ))}
+                );
+              })}
             </Paper>
           </Box>
         </DialogContent>
