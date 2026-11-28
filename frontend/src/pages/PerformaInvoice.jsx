@@ -933,20 +933,21 @@ const PerformaInvoice = () => {
                     const city = typeof option === 'object' ? [option.City, option.State].filter(Boolean).join(', ') : '';
                     const grp = typeof option === 'object' ? option.AccountGroupName : '';
                     return (
-                      <Box component="li" key={key || option.Id || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.75 }}>
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>{name}</Typography>
-                          {city && <Typography variant="caption" sx={{ color: '#64748b' }}>{city}</Typography>}
+                      <Box component="li" key={key || option.Id || name} {...otherProps} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', py: 0.75, gap: 1.5 }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66', whiteSpace: 'nowrap' }}>{name}</Typography>
+                          {city && <Typography variant="caption" sx={{ color: '#64748b', whiteSpace: 'nowrap', display: 'block' }}>{city}</Typography>}
                         </Box>
                         {grp && (
-                          <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569' }} />
+                          <Chip label={grp} size="small" sx={{ fontSize: '0.68rem', height: 18, bgcolor: '#f1f5f9', color: '#475569', flexShrink: 0 }} />
                         )}
                       </Box>
                     );
                   }}
                   slotProps={{
+                    popper: { sx: { width: 'fit-content', minWidth: 280 } },
                     paper: {
-                      sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
+                      sx: { minWidth: 320, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
                     }
                   }}
                   fullWidth
