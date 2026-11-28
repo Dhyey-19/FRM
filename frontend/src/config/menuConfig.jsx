@@ -48,6 +48,7 @@ export const MENU_STRUCTURE = [
       { title: 'Company Profile', path: '/dashboard/company-profile', icon: <SettingsIcon /> },
       { title: 'Payment QR', path: '/dashboard/payment-qr', icon: <QrCodeIcon /> },
       { title: 'Alerts & Logs', path: '/dashboard/logs', icon: <NotificationsActiveIcon /> },
+      { title: 'Employee Master', path: '/dashboard/employees', icon: <BadgeIcon /> },
       { title: 'User Master', path: '/dashboard/users', icon: <PeopleIcon /> },
       { title: 'User Access', path: '/dashboard/user-access', icon: <UserAccessIcon /> },
       { title: 'Assets', path: '/dashboard/assets', icon: <InventoryIcon /> }
@@ -98,6 +99,7 @@ export const MENU_STRUCTURE = [
     id: 'attendancePayroll',
     icon: <BadgeIcon />,
     children: [
+      { title: 'Employee Master', path: '/dashboard/employees', icon: <BadgeIcon /> },
       { title: 'Attendance & Salary', path: '/dashboard/attendance', icon: <CalendarMonthIcon /> },
     ]
   },

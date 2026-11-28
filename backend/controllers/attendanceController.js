@@ -7,41 +7,43 @@ const { resolveAppRoots } = require('../utils/appPaths');
 const { projectRoot: PROJECT_ROOT } = resolveAppRoots(__dirname);
 
 /**
- * Robustly matches an attendance employee to a User Master record
- * by: 1) Exact BiometricCode, 2) Integer BiometricCode, 3) FullName, 4) Username
+ * Robustly matches an attendance employee to an Employee Master record
+ * by: 1) Exact BiometricCode, 2) Integer BiometricCode, 3) EmployeeName, 4) EmployeeCode
  */
-function matchUserWithMaster(bioCode, empName, masterUsers) {
+function matchEmployeeWithMaster(bioCode, empName, masterEmployees) {
   const cleanBio = String(bioCode || '').trim();
   const numBio = parseInt(cleanBio, 10);
   const cleanName = String(empName || '').trim().toUpperCase();
 
   // 1. Exact BiometricCode match
-  let found = masterUsers.find(u => u.BiometricCode && String(u.BiometricCode).trim() === cleanBio);
+  let found = masterEmployees.find(u => u.BiometricCode && String(u.BiometricCode).trim() === cleanBio);
   if (found) return found;
 
   // 2. Numeric BiometricCode match (e.g. '0001' matches '1')
   if (!isNaN(numBio)) {
-    found = masterUsers.find(u => u.BiometricCode && parseInt(u.BiometricCode, 10) === numBio);
+    found = masterEmployees.find(u => u.BiometricCode && parseInt(u.BiometricCode, 10) === numBio);
     if (found) return found;
   }
 
-  // 3. FullName match
+  // 3. EmployeeName match
   if (cleanName) {
-    found = masterUsers.find(u => u.FullName && u.FullName.trim().toUpperCase() === cleanName);
+    found = masterEmployees.find(u => u.EmployeeName && u.EmployeeName.trim().toUpperCase() === cleanName);
     if (found) return found;
 
-    // 4. Username match
-    found = masterUsers.find(u => u.Username && u.Username.trim().toUpperCase() === cleanName);
+    // 4. EmployeeCode match
+    found = masterEmployees.find(u => u.EmployeeCode && u.EmployeeCode.trim().toUpperCase() === cleanName);
     if (found) return found;
 
-    // 5. Username without spaces match
+    // 5. Name without spaces match
     const noSpaceName = cleanName.replace(/\s+/g, '');
-    found = masterUsers.find(u => u.Username && u.Username.replace(/\s+/g, '').toUpperCase() === noSpaceName);
+    found = masterEmployees.find(u => u.EmployeeName && u.EmployeeName.replace(/\s+/g, '').toUpperCase() === noSpaceName);
     if (found) return found;
   }
 
   return null;
 }
+
+const matchUserWithMaster = matchEmployeeWithMaster;
 
 /**
  * Calculates salary, overtime, and payable days strictly according to User Master rates & rules.
@@ -190,13 +192,13 @@ exports.uploadAttendance = async (req, res) => {
 
     const pool = await connectDB();
 
-    // 2. Load existing users to match BiometricCode or FullName
-    const usersRes = await pool.request().query(`
-      SELECT UserId, Username, FullName, BiometricCode, Department, Designation, 
+    // 2. Load existing employees from EmployeeMaster to match BiometricCode or EmployeeName
+    const empsRes = await pool.request().query(`
+      SELECT EmployeeId, EmployeeCode, EmployeeName, BiometricCode, Department, Designation, 
              SalaryType, MonthlySalary, DailyRate, HourlyRate, OvertimeRatePerHour, StandardWorkingHours 
-      FROM Users
+      FROM EmployeeMaster
     `);
-    const existingUsers = usersRes.recordset || [];
+    const existingEmployees = empsRes.recordset || [];
 
     // 3. Clear any existing records for this month to ensure clean re-upload
     await pool.request()
@@ -216,12 +218,12 @@ exports.uploadAttendance = async (req, res) => {
       const empDept = emp.department || 'LABOUR';
       const empDesig = emp.designation || 'Operator';
 
-      let matchedUser = matchUserWithMaster(bioCode, empName, existingUsers);
+      let matchedEmployee = matchEmployeeWithMaster(bioCode, empName, existingEmployees);
 
-      // If user does not exist in Users table, auto-seed them
-      if (!matchedUser) {
+      // If employee does not exist in EmployeeMaster, auto-seed them
+      if (!matchedEmployee) {
         try {
-          const safeUsername = `emp_${bioCode || (i + 1)}`;
+          const empCode = bioCode || `EMP-${i + 1}`;
           const defSalaryType = empDept.toUpperCase() === 'OFFICE' ? 'Monthly' : 'Monthly';
           const defMonthlySalary = empDept.toUpperCase() === 'OFFICE' ? 20000.00 : 15000.00;
           const defDailyRate = 600.00;
@@ -230,40 +232,40 @@ exports.uploadAttendance = async (req, res) => {
           const defStdHours = 8.00;
 
           const createRes = await pool.request()
-            .input('Username', sql.VarChar(30), safeUsername)
-            .input('Password', sql.VarChar(10), '123456')
-            .input('FullName', sql.VarChar(100), empName)
+            .input('EmployeeCode', sql.VarChar(30), empCode)
+            .input('EmployeeName', sql.VarChar(100), empName)
             .input('BiometricCode', sql.VarChar(30), bioCode)
             .input('Department', sql.VarChar(50), empDept)
             .input('Designation', sql.VarChar(50), empDesig)
-            .input('UserRole', sql.VarChar(15), 'OPERATOR')
-            .input('IsActive', sql.Bit, 1)
-            .input('IsAdd', sql.Bit, 0)
-            .input('IsEdit', sql.Bit, 0)
-            .input('IsDelete', sql.Bit, 0)
-            .input('AllowedMenus', sql.NVarChar(sql.MAX), '')
             .input('SalaryType', sql.VarChar(20), defSalaryType)
             .input('MonthlySalary', sql.Decimal(12, 2), defMonthlySalary)
             .input('DailyRate', sql.Decimal(10, 2), defDailyRate)
             .input('HourlyRate', sql.Decimal(10, 2), defHourlyRate)
             .input('OvertimeRatePerHour', sql.Decimal(10, 2), defOtRate)
             .input('StandardWorkingHours', sql.Decimal(4, 2), defStdHours)
+            .input('IsActive', sql.Bit, 1)
             .query(`
-              INSERT INTO Users (
-                Username, Password, FullName, BiometricCode, Department, Designation,
-                UserRole, IsActive, IsAdd, IsEdit, IsDelete, AllowedMenus,
-                SalaryType, MonthlySalary, DailyRate, HourlyRate, OvertimeRatePerHour, StandardWorkingHours
+              INSERT INTO EmployeeMaster (
+                EmployeeCode, EmployeeName, BiometricCode, Department, Designation,
+                SalaryType, MonthlySalary, DailyRate, HourlyRate, OvertimeRatePerHour, StandardWorkingHours, IsActive,
+                CreatedAt, UpdatedAt
               )
               VALUES (
-                @Username, @Password, @FullName, @BiometricCode, @Department, @Designation,
-                @UserRole, @IsActive, @IsAdd, @IsEdit, @IsDelete, @AllowedMenus,
-                @SalaryType, @MonthlySalary, @DailyRate, @HourlyRate, @OvertimeRatePerHour, @StandardWorkingHours
-              )
+                @EmployeeCode, @EmployeeName, @BiometricCode, @Department, @Designation,
+                @SalaryType, @MonthlySalary, @DailyRate, @HourlyRate, @OvertimeRatePerHour, @StandardWorkingHours, @IsActive,
+                GETDATE(), GETDATE()
+              );
+              SELECT SCOPE_IDENTITY() AS EmployeeId;
             `);
 
-          matchedUser = {
-            UserId: createRes.rowsAffected && createRes.rowsAffected[0] ? null : null,
-            FullName: empName,
+          const newEmpId = (createRes.recordset && createRes.recordset[0] && createRes.recordset[0].EmployeeId)
+            ? createRes.recordset[0].EmployeeId
+            : null;
+
+          matchedEmployee = {
+            EmployeeId: newEmpId,
+            EmployeeCode: empCode,
+            EmployeeName: empName,
             BiometricCode: bioCode,
             Department: empDept,
             Designation: empDesig,
@@ -274,37 +276,37 @@ exports.uploadAttendance = async (req, res) => {
             OvertimeRatePerHour: defOtRate,
             StandardWorkingHours: defStdHours
           };
-          existingUsers.push(matchedUser);
+          existingEmployees.push(matchedEmployee);
         } catch (e) {
-          matchedUser = {
-            UserId: null,
-            FullName: empName,
+          matchedEmployee = {
+            EmployeeId: null,
+            EmployeeCode: bioCode,
+            EmployeeName: empName,
             BiometricCode: bioCode,
             Department: empDept,
             Designation: empDesig,
             SalaryType: 'Monthly',
-            MonthlySalary: 15000.00,
-            DailyRate: 600.00,
-            HourlyRate: 75.00,
-            OvertimeRatePerHour: 0.00,
-            StandardWorkingHours: 8.00
+            MonthlySalary: 15000,
+            DailyRate: 600,
+            HourlyRate: 75,
+            OvertimeRatePerHour: 0,
+            StandardWorkingHours: 8
           };
         }
       }
 
-      // Calculate salary as per User Master
-      const sal = calculateEmployeeSalary(emp, matchedUser, totalDaysInMonth);
+      const sal = calculateEmployeeSalary(emp, matchedEmployee, totalDaysInMonth);
 
       // Insert AttendanceMonthlySummary
       const summaryInsert = await pool.request()
         .input('MonthYear', sql.VarChar(10), monthYear)
         .input('MonthName', sql.VarChar(30), monthName)
         .input('TotalDaysInMonth', sql.Int, totalDaysInMonth)
-        .input('UserId', sql.Int, matchedUser.UserId || null)
+        .input('EmployeeId', sql.Int, matchedEmployee.EmployeeId || null)
         .input('BiometricCode', sql.VarChar(30), bioCode)
         .input('EmployeeName', sql.VarChar(100), empName)
-        .input('Department', sql.VarChar(50), matchedUser.Department || empDept)
-        .input('Designation', sql.VarChar(50), matchedUser.Designation || empDesig)
+        .input('Department', sql.VarChar(50), matchedEmployee.Department || empDept)
+        .input('Designation', sql.VarChar(50), matchedEmployee.Designation || empDesig)
         .input('PresentDays', sql.Decimal(5, 2), emp.presentDays)
         .input('AbsentDays', sql.Decimal(5, 2), emp.absentDays)
         .input('HalfDays', sql.Decimal(5, 2), emp.halfDays)
@@ -328,7 +330,7 @@ exports.uploadAttendance = async (req, res) => {
         .input('UploadedFileName', sql.VarChar(255), fileName)
         .query(`
           INSERT INTO AttendanceMonthlySummary (
-            MonthYear, MonthName, TotalDaysInMonth, UserId, BiometricCode, EmployeeName,
+            MonthYear, MonthName, TotalDaysInMonth, EmployeeId, BiometricCode, EmployeeName,
             Department, Designation, PresentDays, AbsentDays, HalfDays, WeekOffDays,
             PublicHolidays, PaidLeaveDays, UnpaidLeaveDays, PayableDays,
             TotalGrossHours, TotalGrossHoursDecimal, TotalBreakHours, TotalBreakHoursDecimal,
@@ -336,7 +338,7 @@ exports.uploadAttendance = async (req, res) => {
             CalculatedSalary, OvertimePay, Deductions, NetSalary, UploadedFileName
           )
           VALUES (
-            @MonthYear, @MonthName, @TotalDaysInMonth, @UserId, @BiometricCode, @EmployeeName,
+            @MonthYear, @MonthName, @TotalDaysInMonth, @EmployeeId, @BiometricCode, @EmployeeName,
             @Department, @Designation, @PresentDays, @AbsentDays, @HalfDays, @WeekOffDays,
             @PublicHolidays, @PaidLeaveDays, @UnpaidLeaveDays, @PayableDays,
             @TotalGrossHours, @TotalGrossHoursDecimal, @TotalBreakHours, @TotalBreakHoursDecimal,
@@ -417,7 +419,7 @@ exports.uploadAttendance = async (req, res) => {
 };
 
 // POST /api/attendance/recalculate-master
-// Recalculates all employee salaries for a given month directly from User Master settings
+// Recalculates all employee salaries for a given month directly from Employee Master settings
 exports.recalculateSalariesAsPerMaster = async (req, res) => {
   try {
     const { monthYear } = req.body;
@@ -427,13 +429,13 @@ exports.recalculateSalariesAsPerMaster = async (req, res) => {
 
     const pool = await connectDB();
 
-    // 1. Fetch current User Master records
-    const usersRes = await pool.request().query(`
-      SELECT UserId, Username, FullName, BiometricCode, Department, Designation, 
+    // 1. Fetch current Employee Master records
+    const empsRes = await pool.request().query(`
+      SELECT EmployeeId, EmployeeCode, EmployeeName, BiometricCode, Department, Designation, 
              SalaryType, MonthlySalary, DailyRate, HourlyRate, OvertimeRatePerHour, StandardWorkingHours 
-      FROM Users
+      FROM EmployeeMaster
     `);
-    const masterUsers = usersRes.recordset || [];
+    const masterEmployees = empsRes.recordset || [];
 
     // 2. Fetch all employee attendance summaries for this month
     const summaryRes = await pool.request()
@@ -449,16 +451,16 @@ exports.recalculateSalariesAsPerMaster = async (req, res) => {
     const daysInMonth = summaries[0].TotalDaysInMonth || 31;
 
     for (const record of summaries) {
-      const matchedUser = matchUserWithMaster(record.BiometricCode, record.EmployeeName, masterUsers);
-      if (!matchedUser) continue;
+      const matchedEmployee = matchEmployeeWithMaster(record.BiometricCode, record.EmployeeName, masterEmployees);
+      if (!matchedEmployee) continue;
 
-      const calc = calculateEmployeeSalary(record, matchedUser, daysInMonth);
+      const calc = calculateEmployeeSalary(record, matchedEmployee, daysInMonth);
 
       await pool.request()
         .input('Id', sql.Int, record.Id)
-        .input('UserId', sql.Int, matchedUser.UserId || null)
-        .input('Department', sql.VarChar(50), matchedUser.Department || record.Department)
-        .input('Designation', sql.VarChar(50), matchedUser.Designation || record.Designation)
+        .input('EmployeeId', sql.Int, matchedEmployee.EmployeeId || null)
+        .input('Department', sql.VarChar(50), matchedEmployee.Department || record.Department)
+        .input('Designation', sql.VarChar(50), matchedEmployee.Designation || record.Designation)
         .input('SalaryType', sql.VarChar(20), calc.salaryType)
         .input('BaseSalary', sql.Decimal(12, 2), calc.baseSalary)
         .input('PayableDays', sql.Decimal(5, 2), calc.payableDays)
@@ -468,7 +470,7 @@ exports.recalculateSalariesAsPerMaster = async (req, res) => {
         .input('NetSalary', sql.Decimal(12, 2), calc.netSalary)
         .query(`
           UPDATE AttendanceMonthlySummary
-          SET UserId = @UserId,
+          SET EmployeeId = @EmployeeId,
               Department = @Department,
               Designation = @Designation,
               SalaryType = @SalaryType,
@@ -486,7 +488,7 @@ exports.recalculateSalariesAsPerMaster = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `Successfully recalculated salaries as per User Master for ${updatedCount} employees.`,
+      message: `Successfully recalculated salaries as per Employee Master for ${updatedCount} employees.`,
       monthYear,
       updatedCount
     });
@@ -533,9 +535,9 @@ exports.getMonthlySummary = async (req, res) => {
 
     // 2. Build query for records in selected month
     let query = `
-      SELECT s.*, u.Username, u.MobileNo
+      SELECT s.*, em.EmployeeCode, em.MobileNo
       FROM AttendanceMonthlySummary s
-      LEFT JOIN Users u ON s.BiometricCode = u.BiometricCode OR s.UserId = u.UserId
+      LEFT JOIN EmployeeMaster em ON s.BiometricCode = em.BiometricCode OR s.EmployeeId = em.EmployeeId
       WHERE s.MonthYear = @MonthYear
     `;
 

@@ -56,16 +56,38 @@ CREATE TABLE "CompanyProfile" (
 CREATE TABLE "Users" (
     "UserId" INTEGER PRIMARY KEY AUTOINCREMENT,
     "Username" VARCHAR(30) NOT NULL,
-    "Password" VARCHAR(10) NOT NULL,
-    "MobileNo" VARCHAR(10),
+    "Password" VARCHAR(50) NOT NULL,
+    "MobileNo" VARCHAR(15),
     "UserRole" VARCHAR(15) NOT NULL DEFAULT 'OPERATOR',
-    "IsActive" INTEGER NOT NULL DEFAULT 0,
+    "IsActive" INTEGER NOT NULL DEFAULT 1,
     "IsAdd" INTEGER NOT NULL DEFAULT 0,
     "IsEdit" INTEGER NOT NULL DEFAULT 0,
     "IsDelete" INTEGER NOT NULL DEFAULT 0,
-    "AllowedMenus" TEXT, "FullName" VARCHAR(100) DEFAULT NULL, "BiometricCode" VARCHAR(30) DEFAULT NULL, "Department" VARCHAR(50) DEFAULT 'LABOUR', "Designation" VARCHAR(50) DEFAULT 'Operator', "SalaryType" VARCHAR(20) DEFAULT 'Monthly', "MonthlySalary" DECIMAL(12, 2) DEFAULT 15000.00, "DailyRate" DECIMAL(10, 2) DEFAULT 600.00, "HourlyRate" DECIMAL(10, 2) DEFAULT 75.00, "OvertimeRatePerHour" DECIMAL(10, 2) DEFAULT 100.00, "StandardWorkingHours" DECIMAL(4, 2) DEFAULT 8.00,
+    "AllowedMenus" TEXT,
     CONSTRAINT "UQ_Users_Username" UNIQUE ("Username")
 );
+
+CREATE TABLE "EmployeeMaster" (
+    "EmployeeId" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "EmployeeCode" VARCHAR(30),
+    "EmployeeName" VARCHAR(100) NOT NULL,
+    "BiometricCode" VARCHAR(30),
+    "MobileNo" VARCHAR(15),
+    "Department" VARCHAR(50) DEFAULT 'LABOUR',
+    "Designation" VARCHAR(50) DEFAULT 'Operator',
+    "SalaryType" VARCHAR(20) DEFAULT 'Monthly',
+    "MonthlySalary" DECIMAL(12, 2) DEFAULT 15000.00,
+    "DailyRate" DECIMAL(10, 2) DEFAULT 600.00,
+    "HourlyRate" DECIMAL(10, 2) DEFAULT 75.00,
+    "OvertimeRatePerHour" DECIMAL(10, 2) DEFAULT 0.00,
+    "StandardWorkingHours" DECIMAL(4, 2) DEFAULT 8.00,
+    "DateOfJoining" DATE,
+    "IsActive" INTEGER DEFAULT 1,
+    "Remarks" TEXT,
+    "CreatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX "IX_EmployeeMaster_BiometricCode" ON "EmployeeMaster" ("BiometricCode");
 
 CREATE TABLE "Assets" (
     "AssetId" INTEGER PRIMARY KEY AUTOINCREMENT,

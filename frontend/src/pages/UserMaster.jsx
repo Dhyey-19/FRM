@@ -23,12 +23,14 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  DialogContentText,
   FormControlLabel,
   Checkbox,
   MenuItem,
   Alert,
-  TableSortLabel
+  TableSortLabel,
+  Tooltip,
+  Divider,
+  Grid
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -38,14 +40,28 @@ import {
   Home as HomeIcon,
   Visibility,
   VisibilityOff,
-  FileDownload as ExportIcon
+  FileDownload as ExportIcon,
+  People as UsersIcon,
+  CheckCircle as CheckIcon,
+  Cancel as CancelIcon,
+  Badge as EmployeeIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import * as XLSX from 'xlsx';
-import { ensureNumericWorksheet } from '../utils/excelHelper';
 import { MENU_STRUCTURE, getAllMenuPaths } from '../config/menuConfig';
 
-// We will fetch users from the backend
+const defaultForm = {
+  Username: '',
+  Password: '',
+  MobileNo: '',
+  UserRole: 'OPERATOR',
+  IsActive: true,
+  IsAdd: false,
+  IsEdit: false,
+  IsDelete: false,
+  AllowedMenus: []
+};
+
 const UserMaster = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,27 +81,7 @@ const UserMaster = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
 
-  const [formData, setFormData] = useState({
-    Username: '',
-    Password: '',
-    MobileNo: '',
-    UserRole: 'OPERATOR',
-    IsActive: false,
-    IsAdd: false,
-    IsEdit: false,
-    IsDelete: false,
-    AllowedMenus: [],
-    FullName: '',
-    BiometricCode: '',
-    Department: 'LABOUR',
-    Designation: 'Operator',
-    SalaryType: 'Monthly',
-    MonthlySalary: 15000,
-    DailyRate: 600,
-    HourlyRate: 75,
-    OvertimeRatePerHour: 0,
-    StandardWorkingHours: 8
-  });
+  const [formData, setFormData] = useState(defaultForm);
 
   const fetchUsers = async () => {
     try {
@@ -103,7 +99,6 @@ const UserMaster = () => {
     }
   };
 
-  // Fetch users on component mount
   useEffect(() => {
     fetchUsers();
   }, []);
@@ -122,9 +117,6 @@ const UserMaster = () => {
     const searchLower = searchTerm.toLowerCase();
     return (
       (user.Username && user.Username.toLowerCase().includes(searchLower)) ||
-      (user.FullName && user.FullName.toLowerCase().includes(searchLower)) ||
-      (user.BiometricCode && String(user.BiometricCode).toLowerCase().includes(searchLower)) ||
-      (user.Department && user.Department.toLowerCase().includes(searchLower)) ||
       (user.UserRole && user.UserRole.toLowerCase().includes(searchLower)) ||
       (user.MobileNo && user.MobileNo.includes(searchTerm))
     );
@@ -159,46 +151,20 @@ const UserMaster = () => {
         Username: user.Username,
         Password: user.Password || '',
         MobileNo: user.MobileNo || '',
-        UserRole: user.UserRole,
-        IsActive: user.IsActive,
+        UserRole: user.UserRole || 'OPERATOR',
+        IsActive: !!user.IsActive,
         IsAdd: isAdmin ? true : !!user.IsAdd,
         IsEdit: isAdmin ? true : !!user.IsEdit,
         IsDelete: isAdmin ? true : !!user.IsDelete,
-        FullName: user.FullName || '',
-        BiometricCode: user.BiometricCode || '',
-        Department: user.Department || 'LABOUR',
-        Designation: user.Designation || 'Operator',
-        SalaryType: user.SalaryType || 'Monthly',
-        MonthlySalary: user.MonthlySalary !== undefined && user.MonthlySalary !== null ? user.MonthlySalary : 15000,
-        DailyRate: user.DailyRate !== undefined && user.DailyRate !== null ? user.DailyRate : 600,
-        HourlyRate: user.HourlyRate !== undefined && user.HourlyRate !== null ? user.HourlyRate : 75,
-        OvertimeRatePerHour: user.OvertimeRatePerHour !== undefined && user.OvertimeRatePerHour !== null ? user.OvertimeRatePerHour : 0,
-        StandardWorkingHours: user.StandardWorkingHours !== undefined && user.StandardWorkingHours !== null ? user.StandardWorkingHours : 8,
         AllowedMenus: (user.AllowedMenus !== undefined && user.AllowedMenus !== null)
           ? (user.AllowedMenus ? user.AllowedMenus.split(',').map(s => s.trim()).filter(Boolean) : [])
           : getAllMenuPaths()
       });
     } else {
-      setFormData({ 
-        Username: '', 
-        Password: '', 
-        MobileNo: '', 
-        UserRole: 'OPERATOR', 
-        IsActive: true, 
-        IsAdd: false, 
-        IsEdit: false, 
-        IsDelete: false, 
-        FullName: '',
-        BiometricCode: '',
-        Department: 'LABOUR',
-        Designation: 'Operator',
-        SalaryType: 'Monthly',
-        MonthlySalary: 15000,
-        DailyRate: 600,
-        HourlyRate: 75,
-        OvertimeRatePerHour: 0,
-        StandardWorkingHours: 8,
-        AllowedMenus: getAllMenuPaths() 
+      setSelectedUserId(null);
+      setFormData({
+        ...defaultForm,
+        AllowedMenus: getAllMenuPaths()
       });
     }
     setOpenDialog(true);
@@ -213,15 +179,18 @@ const UserMaster = () => {
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     if (name === 'UserRole' && value === 'ADMIN') {
-      setFormData({
-        ...formData,
+      setFormData(prev => ({
+        ...prev,
         UserRole: value,
         IsAdd: true,
         IsEdit: true,
         IsDelete: true
-      });
+      }));
     } else {
-      setFormData({ ...formData, [name]: type === 'checkbox' ? checked : value });
+      setFormData(prev => ({
+        ...prev,
+        [name]: type === 'checkbox' ? checked : value
+      }));
     }
   };
 
@@ -243,17 +212,27 @@ const UserMaster = () => {
     }));
   };
 
-  const handleSaveUser = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.Username.trim()) {
+      setDialogError('Username is required');
+      return;
+    }
+    if (dialogMode === 'add' && !formData.Password.trim()) {
+      setDialogError('Password is required for new users');
+      return;
+    }
+
     try {
-      const url = dialogMode === 'add' ? `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users` : `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users/${selectedUserId}`;
+      const url = dialogMode === 'add' 
+        ? `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users` 
+        : `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users/${selectedUserId}`;
+      
       const method = dialogMode === 'add' ? 'POST' : 'PUT';
       
       const payload = {
         ...formData,
-        IsAdd: formData.UserRole === 'ADMIN' ? true : formData.IsAdd,
-        IsEdit: formData.UserRole === 'ADMIN' ? true : formData.IsEdit,
-        IsDelete: formData.UserRole === 'ADMIN' ? true : formData.IsDelete,
-        AllowedMenus: formData.AllowedMenus.join(',')
+        AllowedMenus: Array.isArray(formData.AllowedMenus) ? formData.AllowedMenus.join(',') : ''
       };
 
       const response = await fetch(url, {
@@ -261,274 +240,256 @@ const UserMaster = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      
+
+      const result = await response.json();
+
       if (response.ok) {
         handleCloseDialog();
         fetchUsers();
-
-        // If the edited user is currently logged in, sync their session immediately
-        const currentLogged = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user')) || {};
-        if (currentLogged.UserId === selectedUserId) {
-          const updatedLogged = { ...currentLogged, ...payload };
-          if (localStorage.getItem('user')) {
-            localStorage.setItem('user', JSON.stringify(updatedLogged));
-          } else if (sessionStorage.getItem('user')) {
-            sessionStorage.setItem('user', JSON.stringify(updatedLogged));
-          }
-          window.dispatchEvent(new Event('storage'));
-        }
       } else {
-        const data = await response.json();
-        setDialogError(data.message || 'Error saving user');
+        setDialogError(result.message || 'Operation failed');
       }
     } catch (error) {
-      console.error('Error saving user:', error);
-      setDialogError('A network error occurred. Please try again.');
+      console.error('Error submitting form:', error);
+      setDialogError('Network or server error occurred');
     }
   };
 
-  const openDeleteConfirm = (id) => {
-    setUserToDelete(id);
+  const handleDeleteClick = (user) => {
+    setUserToDelete(user);
     setDeleteConfirmOpen(true);
   };
 
-  const closeDeleteConfirm = () => {
-    setUserToDelete(null);
-    setDeleteConfirmOpen(false);
-  };
-
-  const handleDeleteUser = async () => {
-    if (userToDelete) {
-      try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users/${userToDelete}`, { method: 'DELETE' });
-        if (response.ok) {
-          fetchUsers();
-          closeDeleteConfirm();
-        } else {
-          // If needed, we could add a snackbar here, but logging is fine for edge case delete errors
-          console.error('Error deleting user');
-        }
-      } catch (error) {
-        console.error('Error deleting user:', error);
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/users/${userToDelete.UserId}`, {
+        method: 'DELETE'
+      });
+      if (response.ok) {
+        setDeleteConfirmOpen(false);
+        setUserToDelete(null);
+        fetchUsers();
+      } else {
+        const result = await response.json();
+        alert(result.message || 'Error deleting user');
       }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      alert('Network or server error occurred');
     }
   };
 
-  const handleExport = () => {
-    const exportData = sortedUsers.map((u, index) => ({
-      'Sr. No.': index + 1,
-      'Biometric ID': u.BiometricCode || '',
-      'Full Name': u.FullName || '',
-      'Username': u.Username || '',
-      'Department': u.Department || '',
-      'Designation': u.Designation || '',
-      'Role': u.UserRole || '',
-      'Salary Type': u.SalaryType || 'Monthly',
-      'Monthly Salary': Number(u.MonthlySalary) || 0,
-      'Daily Rate': Number(u.DailyRate) || 0,
-      'Hourly Rate': Number(u.HourlyRate) || 0,
-      'Phone': u.Phone || '',
-      'Email': u.Email || '',
-      'Status': u.IsActive ? 'Active' : 'Inactive'
+  const handleExportExcel = () => {
+    const dataToExport = sortedUsers.map((user, index) => ({
+      'Sr No': index + 1,
+      'User ID': user.UserId,
+      'Username': user.Username,
+      'Role': user.UserRole,
+      'Mobile No': user.MobileNo || '',
+      'Can Add': user.IsAdd ? 'Yes' : 'No',
+      'Can Edit': user.IsEdit ? 'Yes' : 'No',
+      'Can Delete': user.IsDelete ? 'Yes' : 'No',
+      'Status': user.IsActive ? 'Active' : 'Inactive'
     }));
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    ensureNumericWorksheet(ws);
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Users');
-    XLSX.writeFile(wb, 'UserMaster.xlsx');
+    XLSX.writeFile(wb, `User_Master_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
+  const canAdd = hasAddPermission('User Master') || hasAddPermission('Users');
+  const canEdit = hasEditPermission('User Master') || hasEditPermission('Users');
+  const canDelete = hasDeletePermission('User Master') || hasDeletePermission('Users');
+
   return (
-    <Box>
-      {/* Page Title */}
+    <Box sx={{ p: 3, backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+      {/* Header & Breadcrumb */}
       <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66', mb: 1 }}>
-          User Master
-        </Typography>
+        <Breadcrumbs aria-label="breadcrumb" sx={{ mb: 1 }}>
+          <MuiLink color="inherit" href="/dashboard" sx={{ display: 'flex', alignItems: 'center' }}>
+            <HomeIcon sx={{ mr: 0.5 }} fontSize="inherit" />
+            Dashboard
+          </MuiLink>
+          <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', fontWeight: 600 }}>
+            <UsersIcon sx={{ mr: 0.5 }} fontSize="inherit" />
+            User Master
+          </Typography>
+        </Breadcrumbs>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66' }}>
+              User Master
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Application user accounts and login access permissions for FRM ERP
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Button
+              variant="outlined"
+              href="/dashboard/employees"
+              startIcon={<EmployeeIcon />}
+              sx={{ borderColor: '#0F3B66', color: '#0F3B66', fontWeight: 600 }}
+            >
+              Go to Employee Master
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<ExportIcon />}
+              onClick={handleExportExcel}
+              sx={{ borderColor: '#cbd5e1', color: '#475569' }}
+            >
+              Export Excel
+            </Button>
+            {canAdd && (
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => handleOpenDialog('add')}
+                sx={{
+                  backgroundColor: '#0F3B66',
+                  '&:hover': { backgroundColor: '#0A2540' },
+                  px: 2.5
+                }}
+              >
+                Add User
+              </Button>
+            )}
+          </Box>
+        </Box>
       </Box>
 
-      {/* Main Content Paper */}
-      <Paper sx={{ width: '100%', mb: 2, borderRadius: 2, boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-        
-        {/* Toolbar */}
-        <Toolbar sx={{ pl: { xs: 1.5, sm: 2 }, pr: { xs: 1.5, sm: 2 }, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, pt: 2, pb: 2 }}>
+      {/* Main Table Paper */}
+      <Paper sx={{ border: '1px solid #e2e8f0', borderRadius: 2, overflow: 'hidden', boxShadow: 'none' }}>
+        <Toolbar sx={{ p: 2, backgroundColor: '#fff', borderBottom: '1px solid #f1f5f9' }}>
           <TextField
             size="small"
-            placeholder="Search users..."
+            placeholder="Search by username, role, mobile..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon color="action" />
+                  <SearchIcon fontSize="small" sx={{ color: '#94a3b8' }} />
                 </InputAdornment>
-              ),
+              )
             }}
-            sx={{ width: { xs: '100%', sm: 300 } }}
+            sx={{ minWidth: 320, maxWidth: 450 }}
           />
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
-            <Button 
-              variant="outlined" 
-              startIcon={<ExportIcon />}
-              onClick={handleExport}
-              sx={{ boxShadow: 0, flex: { xs: 1, sm: 'none' } }}
-            >
-              Export
-            </Button>
-            <Button 
-              variant="contained" 
-              color="secondary" 
-              startIcon={<AddIcon />}
-              onClick={() => handleOpenDialog('add')} disabled={!hasAddPermission()}
-              sx={{ boxShadow: 0, width: { xs: '100%', sm: 'auto' } }}
-            >
-              Add User
-            </Button>
-          </Box>
         </Toolbar>
 
-        {/* Data Table */}
-        <TableContainer>
-          <Table size="small" sx={{ minWidth: 750, '& .MuiTableRow-root': { height: 32 } }} aria-labelledby="tableTitle">
-            <TableHead sx={{ backgroundColor: '#f8fafc' }}>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 600 }}>Sr. No.</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
+        <TableContainer sx={{ maxHeight: 'calc(100vh - 280px)' }}>
+          <Table stickyHeader size="small">
+            <TableHead>
+              <TableRow sx={{ backgroundColor: '#f8fafc' }}>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', width: 80 }}>
                   <TableSortLabel
-                    active={sortConfig.key === 'BiometricCode'}
-                    direction={sortConfig.key === 'BiometricCode' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('BiometricCode')}
+                    active={sortConfig.key === 'UserId'}
+                    direction={sortConfig.direction}
+                    onClick={() => handleSort('UserId')}
                   >
-                    Biometric ID
+                    User ID
                   </TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>
                   <TableSortLabel
-                    active={sortConfig.key === 'FullName'}
-                    direction={sortConfig.key === 'FullName' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('FullName')}
+                    active={sortConfig.key === 'Username'}
+                    direction={sortConfig.direction}
+                    onClick={() => handleSort('Username')}
                   >
-                    Employee / User
+                    Username
                   </TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <TableSortLabel
-                    active={sortConfig.key === 'Department'}
-                    direction={sortConfig.key === 'Department' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('Department')}
-                  >
-                    Department
-                  </TableSortLabel>
-                </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Salary Basis</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <TableSortLabel
-                    active={sortConfig.key === 'UserRole'}
-                    direction={sortConfig.key === 'UserRole' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('UserRole')}
-                  >
-                    Role
-                  </TableSortLabel>
-                </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <TableSortLabel
-                    active={sortConfig.key === 'IsActive'}
-                    direction={sortConfig.key === 'IsActive' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('IsActive')}
-                  >
-                    Status
-                  </TableSortLabel>
-                </TableCell>
-                <TableCell align="center" sx={{ fontWeight: 600 }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Role</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Mobile</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', textAlign: 'center' }}>Can Add</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', textAlign: 'center' }}>Can Edit</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', textAlign: 'center' }}>Can Delete</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', textAlign: 'center' }}>Status</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', textAlign: 'center', width: 100 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {sortedUsers
-                .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                .map((row, index) => {
-                  const salaryText = row.SalaryType === 'Daily'
-                    ? `₹${row.DailyRate || 0} / Day`
-                    : row.SalaryType === 'Hourly'
-                    ? `₹${row.HourlyRate || 0} / Hr`
-                    : `₹${row.MonthlySalary || 0} / Month`;
-
-                  return (
-                    <TableRow hover tabIndex={-1} key={row.UserId}>
-                      <TableCell>{page * rowsPerPage + index + 1}</TableCell>
-                      <TableCell>
-                        <Chip
-                          label={row.BiometricCode ? `#${row.BiometricCode}` : 'N/A'}
-                          size="small"
-                          sx={{ fontWeight: 600, bgcolor: row.BiometricCode ? '#e0f2fe' : '#f1f5f9', color: row.BiometricCode ? '#0369a1' : '#64748b' }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F3B66' }}>
-                          {row.FullName || row.Username}
-                        </Typography>
-                        {row.FullName && row.FullName !== row.Username && (
-                          <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
-                            User: {row.Username}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                          {row.Department || 'LABOUR'}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                          {row.Designation || 'Operator'}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#166534' }}>
-                          {salaryText}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
-                          OT: ₹{row.OvertimeRatePerHour !== undefined && row.OvertimeRatePerHour !== null ? row.OvertimeRatePerHour : 0}/hr • {row.StandardWorkingHours || 8}h/day
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={row.UserRole} 
-                          size="small" 
-                          color={row.UserRole === 'ADMIN' ? 'primary' : 'default'}
-                          sx={{ fontWeight: 600, height: 22 }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Chip 
-                          label={row.IsActive ? 'Active' : 'Inactive'} 
-                          color={row.IsActive ? 'success' : 'error'} 
-                          size="small" 
-                          sx={{ fontWeight: 600, height: 22 }}
-                        />
-                      </TableCell>
-                      <TableCell align="center">
-                        <IconButton color="primary" size="small" onClick={() => handleOpenDialog('edit', row)} disabled={!hasEditPermission()}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton color="error" size="small" onClick={() => openDeleteConfirm(row.UserId)} disabled={!hasDeletePermission()}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              {sortedUsers.length === 0 && (
+              {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 3 }}>
-                    No users found matching your search.
+                  <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4 }}>
+                    <Typography variant="body2" color="text.secondary">Loading users...</Typography>
                   </TableCell>
                 </TableRow>
+              ) : sortedUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4 }}>
+                    <Typography variant="body2" color="text.secondary">No application users found.</Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                sortedUsers
+                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                  .map((user) => (
+                    <TableRow key={user.UserId} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                      <TableCell sx={{ fontWeight: 700, color: '#0F3B66' }}>
+                        #{user.UserId}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#1e293b' }}>
+                        {user.Username}
+                      </TableCell>
+                      <TableCell>
+                        <Chip 
+                          label={user.UserRole || 'OPERATOR'} 
+                          size="small" 
+                          color={user.UserRole === 'ADMIN' ? 'error' : user.UserRole === 'MANAGER' ? 'primary' : 'default'}
+                          sx={{ fontSize: '0.72rem', height: 20, fontWeight: 700 }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ color: '#64748b' }}>
+                        {user.MobileNo || '-'}
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
+                        {user.IsAdd ? <CheckIcon sx={{ color: '#16a34a', fontSize: 18 }} /> : <CancelIcon sx={{ color: '#cbd5e1', fontSize: 18 }} />}
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
+                        {user.IsEdit ? <CheckIcon sx={{ color: '#16a34a', fontSize: 18 }} /> : <CancelIcon sx={{ color: '#cbd5e1', fontSize: 18 }} />}
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
+                        {user.IsDelete ? <CheckIcon sx={{ color: '#16a34a', fontSize: 18 }} /> : <CancelIcon sx={{ color: '#cbd5e1', fontSize: 18 }} />}
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
+                        <Chip 
+                          label={user.IsActive ? 'Active' : 'Inactive'} 
+                          size="small" 
+                          color={user.IsActive ? 'success' : 'default'}
+                          sx={{ fontSize: '0.7rem', height: 20 }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
+                          {canEdit && (
+                            <Tooltip title="Edit User">
+                              <IconButton size="small" onClick={() => handleOpenDialog('edit', user)} sx={{ color: '#0284c7' }}>
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {canDelete && user.Username.toLowerCase() !== 'admin' && (
+                            <Tooltip title="Delete User">
+                              <IconButton size="small" onClick={() => handleDeleteClick(user)} sx={{ color: '#ef4444' }}>
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))
               )}
             </TableBody>
           </Table>
         </TableContainer>
-        
-        {/* Pagination */}
+
         <TablePagination
-          rowsPerPageOptions={[25, 50, 100]}
+          rowsPerPageOptions={[10, 25, 50, 100]}
           component="div"
           count={sortedUsers.length}
           rowsPerPage={rowsPerPage}
@@ -538,292 +499,175 @@ const UserMaster = () => {
         />
       </Paper>
 
-      {/* Add / Edit Dialog */}
-      <Dialog open={openDialog} onClose={(event, reason) => { if (reason !== 'backdropClick') handleCloseDialog(); }} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700, color: '#0F3B66', pb: 1 }}>
-          {dialogMode === 'add' ? 'Add New User & Employee' : 'Edit User & Employee Settings'}
+      {/* Add / Edit User Dialog */}
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
+        <DialogTitle sx={{ backgroundColor: '#0F3B66', color: '#fff', fontWeight: 700 }}>
+          {dialogMode === 'add' ? 'Add New Application User' : `Edit User: ${formData.Username}`}
         </DialogTitle>
-        <DialogContent dividers>
-          {dialogError && (
-            <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>
-          )}
-          <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-            
-            {/* Identity & Credentials */}
+        <DialogContent sx={{ p: 3, mt: 1 }}>
+          {dialogError && <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>}
+
+          <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            {/* Section 1: User Credentials */}
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              1. Basic Information & Login Credentials
+              1. User Credentials & Role
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <TextField 
-                label="Username" 
-                name="Username" 
-                value={formData.Username} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                required 
-              />
-              <TextField 
-                label="Full Employee Name" 
-                name="FullName" 
-                value={formData.FullName} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                placeholder="e.g. AKSHAY LOKHIL"
-              />
-              <TextField 
-                label="Password" 
-                name="Password" 
-                value={formData.Password} 
-                onChange={handleInputChange} 
-                type={showPassword ? 'text' : 'password'} 
-                fullWidth 
-                size="small" 
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                        size="small"
-                        sx={{ p: 0.5 }}
-                      >
-                        {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                      </IconButton>
-                    </InputAdornment>
-                  )
-                }}
-              />
-              <TextField 
-                label="Mobile No" 
-                name="MobileNo" 
-                value={formData.MobileNo} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-              />
-              <TextField 
-                label="Biometric ID / Code" 
-                name="BiometricCode" 
-                value={formData.BiometricCode} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                helperText="Matches User ID in biometric machine (e.g. 0001, 0002)"
-              />
-              <TextField 
-                label="System Role" 
-                name="UserRole" 
-                value={formData.UserRole} 
-                onChange={handleInputChange} 
-                select 
-                fullWidth 
-                size="small"
-              >
-                <MenuItem value="OPERATOR">OPERATOR</MenuItem>
-                <MenuItem value="ADMIN">ADMIN</MenuItem>
-                <MenuItem value="MANAGER">MANAGER</MenuItem>
-              </TextField>
-            </Box>
-
-            {/* Department & Designation */}
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, mt: 1 }}>
-              2. Department & Designation
-            </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <TextField 
-                label="Department" 
-                name="Department" 
-                value={formData.Department} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                placeholder="e.g. LABOUR, OFFICE, TURNING"
-              />
-              <TextField 
-                label="Designation" 
-                name="Designation" 
-                value={formData.Designation} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                placeholder="e.g. Operator, Staff, Manager"
-              />
-            </Box>
-
-            {/* Attendance & Salary Configuration */}
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, mt: 1 }}>
-              3. Attendance & Salary Parameters
-            </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2 }}>
-              <TextField 
-                label="Salary Calculation Type" 
-                name="SalaryType" 
-                value={formData.SalaryType} 
-                onChange={handleInputChange} 
-                select 
-                fullWidth 
-                size="small"
-              >
-                <MenuItem value="Monthly">Monthly Fixed</MenuItem>
-                <MenuItem value="Daily">Daily Wages</MenuItem>
-                <MenuItem value="Hourly">Hourly Rate</MenuItem>
-              </TextField>
-
-              {formData.SalaryType === 'Monthly' && (
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField 
-                  label="Monthly Base Salary (₹)" 
-                  name="MonthlySalary" 
-                  type="number"
-                  value={formData.MonthlySalary} 
+                  label="Username *" 
+                  name="Username" 
+                  value={formData.Username} 
                   onChange={handleInputChange} 
                   fullWidth 
                   size="small" 
+                  required 
+                  disabled={dialogMode === 'edit' && formData.Username.toLowerCase() === 'admin'}
                 />
-              )}
-
-              {formData.SalaryType === 'Daily' && (
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField 
-                  label="Daily Rate (₹)" 
-                  name="DailyRate" 
-                  type="number"
-                  value={formData.DailyRate} 
+                  label={dialogMode === 'edit' ? 'Password (leave blank to keep current)' : 'Password *'} 
+                  name="Password" 
+                  value={formData.Password} 
+                  onChange={handleInputChange} 
+                  type={showPassword ? 'text' : 'password'} 
+                  fullWidth 
+                  size="small" 
+                  required={dialogMode === 'add'}
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowPassword(!showPassword)}
+                          edge="end"
+                          size="small"
+                        >
+                          {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                        </IconButton>
+                      </InputAdornment>
+                    )
+                  }}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField 
+                  label="Mobile No" 
+                  name="MobileNo" 
+                  value={formData.MobileNo} 
                   onChange={handleInputChange} 
                   fullWidth 
                   size="small" 
+                  placeholder="10-digit mobile"
                 />
-              )}
-
-              {formData.SalaryType === 'Hourly' && (
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField 
-                  label="Hourly Rate (₹)" 
-                  name="HourlyRate" 
-                  type="number"
-                  value={formData.HourlyRate} 
+                  label="System Role *" 
+                  name="UserRole" 
+                  value={formData.UserRole} 
                   onChange={handleInputChange} 
+                  select 
                   fullWidth 
-                  size="small" 
-                />
-              )}
+                  size="small"
+                >
+                  <MenuItem value="ADMIN">ADMIN</MenuItem>
+                  <MenuItem value="MANAGER">MANAGER</MenuItem>
+                  <MenuItem value="OPERATOR">OPERATOR</MenuItem>
+                  <MenuItem value="ACCOUNTANT">ACCOUNTANT</MenuItem>
+                </TextField>
+              </Grid>
+            </Grid>
 
-              <TextField 
-                label="Overtime Rate / Hour (₹)" 
-                name="OvertimeRatePerHour" 
-                type="number"
-                value={formData.OvertimeRatePerHour} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                helperText="Leave 0 if OT is not applicable"
-              />
-              <TextField 
-                label="Standard Working Hours / Day" 
-                name="StandardWorkingHours" 
-                type="number"
-                value={formData.StandardWorkingHours} 
-                onChange={handleInputChange} 
-                fullWidth 
-                size="small" 
-                placeholder="8"
-              />
-            </Box>
-
-            {/* Access & Action Permissions */}
+            {/* Section 2: Permissions & Account Status */}
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, mt: 1 }}>
-              4. Permissions & Status
+              2. Permissions & Account Status
             </Typography>
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', p: 1, bgcolor: '#f8fafc', borderRadius: 1, border: '1px solid #e2e8f0' }}>
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5, border: '1px solid #e2e8f0' }}>
               <FormControlLabel
                 control={<Checkbox name="IsActive" checked={formData.IsActive} onChange={handleInputChange} color="success" />}
-                label="Active Account"
+                label={<Typography variant="body2" sx={{ fontWeight: 600 }}>Active Account</Typography>}
               />
               <FormControlLabel
                 control={<Checkbox name="IsAdd" checked={formData.UserRole === 'ADMIN' ? true : formData.IsAdd} onChange={handleInputChange} disabled={formData.UserRole === 'ADMIN'} />}
-                label="Add Permission"
+                label="Can Add Data"
               />
               <FormControlLabel
                 control={<Checkbox name="IsEdit" checked={formData.UserRole === 'ADMIN' ? true : formData.IsEdit} onChange={handleInputChange} disabled={formData.UserRole === 'ADMIN'} />}
-                label="Edit Permission"
+                label="Can Edit Data"
               />
               <FormControlLabel
                 control={<Checkbox name="IsDelete" checked={formData.UserRole === 'ADMIN' ? true : formData.IsDelete} onChange={handleInputChange} disabled={formData.UserRole === 'ADMIN'} />}
-                label="Delete Permission"
+                label="Can Delete Data"
               />
             </Box>
 
-            {/* Menus Access Section */}
-            <Box sx={{ mt: 1 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F3B66' }}>
-                  Menu Access Permissions
-                </Typography>
-                <Box>
-                  <Button size="small" onClick={() => handleSelectAllMenus(true)} disabled={formData.UserRole === 'ADMIN'}>Select All</Button>
-                  <Button size="small" onClick={() => handleSelectAllMenus(false)} disabled={formData.UserRole === 'ADMIN'}>Deselect All</Button>
-                </Box>
+            {/* Section 3: Navigation Menu Access Permissions */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                3. Sidebar Menu Access Permissions
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button size="small" onClick={() => handleSelectAllMenus(true)} sx={{ fontSize: '0.75rem', p: 0.5 }}>
+                  Select All
+                </Button>
+                <Button size="small" onClick={() => handleSelectAllMenus(false)} sx={{ fontSize: '0.75rem', p: 0.5, color: '#ef4444' }}>
+                  Clear All
+                </Button>
               </Box>
-              <Box sx={{ maxHeight: 250, overflowY: 'auto', p: 1.5, border: '1px solid #e2e8f0', borderRadius: 1, bgcolor: formData.UserRole === 'ADMIN' ? '#f8fafc' : '#ffffff' }}>
-                {MENU_STRUCTURE.map((section, idx) => {
-                  if (section.adminOnly) return null;
-                  
-                  const renderCheckbox = (item) => {
-                    if (!item.path) return null;
-                    return (
+            </Box>
+
+            <Paper sx={{ p: 2, border: '1px solid #e2e8f0', borderRadius: 1.5, maxHeight: 220, overflowY: 'auto', bgcolor: '#fafafa' }}>
+              {Object.entries(MENU_STRUCTURE).map(([category, items]) => (
+                <Box key={category} sx={{ mb: 1.5 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase' }}>
+                    {category}
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
+                    {items.map(item => (
                       <FormControlLabel
                         key={item.path}
                         control={
-                          <Checkbox 
-                            checked={formData.UserRole === 'ADMIN' || formData.AllowedMenus.includes(item.path)}
-                            onChange={() => handleMenuToggle(item.path)}
-                            disabled={formData.UserRole === 'ADMIN'}
+                          <Checkbox
                             size="small"
-                            sx={{ padding: '4px' }}
+                            checked={formData.AllowedMenus.includes(item.path)}
+                            onChange={() => handleMenuToggle(item.path)}
                           />
                         }
-                        label={<Typography variant="body2" sx={{ fontSize: '0.85rem' }}>{item.title}</Typography>}
-                        sx={{ minWidth: '160px', m: 0, mr: 2 }}
+                        label={<Typography variant="caption" sx={{ color: '#334155' }}>{item.title}</Typography>}
                       />
-                    );
-                  };
-
-                  return (
-                    <Box key={idx} sx={{ mb: 1.5 }}>
-                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                        {section.title}
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', ml: 1, mt: 0.5 }}>
-                        {section.path && renderCheckbox(section)}
-                        {section.children && section.children.map(renderCheckbox)}
-                        {section.groups && section.groups.map(group => (
-                          <Box key={group.groupTitle} sx={{ width: '100%', mt: 0.5 }}>
-                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#94a3b8' }}>{group.groupTitle}</Typography>
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', ml: 1 }}>
-                              {group.children.map(renderCheckbox)}
-                            </Box>
-                          </Box>
-                        ))}
-                      </Box>
-                    </Box>
-                  );
-                })}
-              </Box>
-            </Box>
+                    ))}
+                  </Box>
+                </Box>
+              ))}
+            </Paper>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={handleCloseDialog} color="inherit">Cancel</Button>
-          <Button onClick={handleSaveUser} variant="contained" color="primary">Save</Button>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={handleCloseDialog} sx={{ color: '#64748b' }}>
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            variant="contained"
+            sx={{
+              backgroundColor: '#0F3B66',
+              '&:hover': { backgroundColor: '#0A2540' },
+              px: 3
+            }}
+          >
+            {dialogMode === 'add' ? 'Create User' : 'Save Changes'}
+          </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         open={deleteConfirmOpen}
-        onClose={closeDeleteConfirm}
-        onConfirm={handleDeleteUser}
-        title="Confirm Deletion"
-        itemName="this user"
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleConfirmDelete}
+        title="Delete User"
+        message={`Are you sure you want to delete user account "${userToDelete?.Username}"?`}
       />
     </Box>
   );

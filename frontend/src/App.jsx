@@ -35,6 +35,7 @@ import RegistrationPage from './components/RegistrationPage';
 import SignupPage from './components/SignupPage';
 import DashboardLayout from './components/layout/DashboardLayout';
 import DashboardHome from './pages/DashboardHome';
+import EmployeeMaster from './pages/EmployeeMaster';
 import UserMaster from './pages/UserMaster';
 import AssetMaster from './pages/AssetMaster';
 import BrandMaster from './pages/BrandMaster';
@@ -179,6 +180,7 @@ function App() {
               <Route path="notifications" element={<NotificationLogs />} />
               <Route path="company-profile" element={<CompanyProfile />} />
               <Route path="payment-qr" element={<PaymentQR />} />
+              <Route path="employees" element={<EmployeeMaster />} />
               <Route path="users" element={<UserMaster />} />
               <Route path="user-access" element={<UserAccess />} />
               <Route path="assets" element={<AssetMaster />} />

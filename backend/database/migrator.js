@@ -180,6 +180,85 @@ function autoHealSQLiteSchema(db, saveToDisk) {
     console.warn('[AutoHeal] ItemTypeMaster.Description check:', e.message);
   }
 
+  // 10. Ensure EmployeeMaster table exists in SQLite
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS "EmployeeMaster" (
+        "EmployeeId" INTEGER PRIMARY KEY AUTOINCREMENT,
+        "EmployeeCode" VARCHAR(30),
+        "EmployeeName" VARCHAR(100) NOT NULL,
+        "BiometricCode" VARCHAR(30),
+        "MobileNo" VARCHAR(15),
+        "Department" VARCHAR(50) DEFAULT 'LABOUR',
+        "Designation" VARCHAR(50) DEFAULT 'Operator',
+        "SalaryType" VARCHAR(20) DEFAULT 'Monthly',
+        "MonthlySalary" DECIMAL(12, 2) DEFAULT 15000.00,
+        "DailyRate" DECIMAL(10, 2) DEFAULT 600.00,
+        "HourlyRate" DECIMAL(10, 2) DEFAULT 75.00,
+        "OvertimeRatePerHour" DECIMAL(10, 2) DEFAULT 0.00,
+        "StandardWorkingHours" DECIMAL(4, 2) DEFAULT 8.00,
+        "DateOfJoining" DATE,
+        "IsActive" INTEGER DEFAULT 1,
+        "Remarks" TEXT,
+        "CreatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP,
+        "UpdatedAt" DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS "IX_EmployeeMaster_BiometricCode" ON "EmployeeMaster"("BiometricCode");
+    `);
+
+    // Migrate salaried users from Users to EmployeeMaster if any exist
+    db.exec(`
+      INSERT INTO "EmployeeMaster" (
+        "EmployeeCode", "EmployeeName", "BiometricCode", "MobileNo", "Department", "Designation",
+        "SalaryType", "MonthlySalary", "DailyRate", "HourlyRate", "OvertimeRatePerHour", "StandardWorkingHours",
+        "IsActive", "Remarks"
+      )
+      SELECT 
+        COALESCE("BiometricCode", "Username"),
+        COALESCE("FullName", "Username"),
+        "BiometricCode",
+        "MobileNo",
+        COALESCE("Department", 'LABOUR'),
+        COALESCE("Designation", 'Operator'),
+        COALESCE("SalaryType", 'Monthly'),
+        COALESCE("MonthlySalary", 15000.00),
+        COALESCE("DailyRate", 600.00),
+        COALESCE("HourlyRate", 75.00),
+        COALESCE("OvertimeRatePerHour", 0.00),
+        COALESCE("StandardWorkingHours", 8.00),
+        "IsActive",
+        'Migrated from User Master'
+      FROM "Users"
+      WHERE ("BiometricCode" IS NOT NULL OR "Username" LIKE 'emp_%')
+        AND NOT EXISTS (
+          SELECT 1 FROM "EmployeeMaster" em 
+          WHERE em."BiometricCode" = "Users"."BiometricCode" AND "Users"."BiometricCode" IS NOT NULL
+        );
+
+      DELETE FROM "Users" WHERE "Username" LIKE 'emp_%';
+    `);
+
+    // Ensure EmployeeId column in AttendanceMonthlySummary
+    const attInfo = db.exec('PRAGMA table_info("AttendanceMonthlySummary");');
+    const attCols = (attInfo.length > 0 && attInfo[0].values) ? attInfo[0].values.map(r => r[1]) : [];
+    if (!attCols.includes('EmployeeId')) {
+      db.exec('ALTER TABLE "AttendanceMonthlySummary" ADD COLUMN "EmployeeId" INTEGER NULL;');
+      db.exec(`
+        UPDATE "AttendanceMonthlySummary"
+        SET "EmployeeId" = (
+          SELECT em."EmployeeId" FROM "EmployeeMaster" em
+          WHERE em."BiometricCode" = "AttendanceMonthlySummary"."BiometricCode"
+          LIMIT 1
+        )
+        WHERE "EmployeeId" IS NULL;
+      `);
+    }
+
+    didModify = true;
+  } catch (e) {
+    console.warn('[AutoHeal] EmployeeMaster check:', e.message);
+  }
+
   if (didModify && typeof saveToDisk === 'function') {
     saveToDisk();
   }
@@ -190,7 +269,96 @@ async function runSQLiteMigrations(db, saveToDisk) {
 }
 
 async function runMssqlMigrations(pool, sqlLib) {
-  // Safe no-op when running SQLite, or applies schema if MSSQL is active
+  if (!pool) return;
+  try {
+    // 1. Ensure EmployeeMaster table exists in MSSQL
+    await pool.request().query(`
+      IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'EmployeeMaster')
+      BEGIN
+        CREATE TABLE EmployeeMaster (
+          EmployeeId INT IDENTITY(1,1) PRIMARY KEY,
+          EmployeeCode VARCHAR(30) NULL,
+          EmployeeName VARCHAR(100) NOT NULL,
+          BiometricCode VARCHAR(30) NULL,
+          MobileNo VARCHAR(15) NULL,
+          Department VARCHAR(50) DEFAULT 'LABOUR',
+          Designation VARCHAR(50) DEFAULT 'Operator',
+          SalaryType VARCHAR(20) DEFAULT 'Monthly',
+          MonthlySalary DECIMAL(12, 2) DEFAULT 15000.00,
+          DailyRate DECIMAL(10, 2) DEFAULT 600.00,
+          HourlyRate DECIMAL(10, 2) DEFAULT 75.00,
+          OvertimeRatePerHour DECIMAL(10, 2) DEFAULT 0.00,
+          StandardWorkingHours DECIMAL(4, 2) DEFAULT 8.00,
+          DateOfJoining DATE NULL,
+          IsActive BIT DEFAULT 1,
+          Remarks NVARCHAR(MAX) NULL,
+          CreatedAt DATETIME DEFAULT GETDATE(),
+          UpdatedAt DATETIME DEFAULT GETDATE()
+        );
+      END
+    `);
+
+    // 2. Migrate existing salaried users into EmployeeMaster and remove them from Users table
+    await pool.request().query(`
+      IF EXISTS (SELECT * FROM sys.tables WHERE name = 'EmployeeMaster')
+      BEGIN
+        INSERT INTO EmployeeMaster (
+          EmployeeCode, EmployeeName, BiometricCode, MobileNo, Department, Designation,
+          SalaryType, MonthlySalary, DailyRate, HourlyRate, OvertimeRatePerHour, StandardWorkingHours,
+          IsActive, Remarks, CreatedAt, UpdatedAt
+        )
+        SELECT 
+          ISNULL(u.BiometricCode, u.Username),
+          ISNULL(u.FullName, u.Username),
+          u.BiometricCode,
+          u.MobileNo,
+          ISNULL(u.Department, 'LABOUR'),
+          ISNULL(u.Designation, 'Operator'),
+          ISNULL(u.SalaryType, 'Monthly'),
+          ISNULL(u.MonthlySalary, 15000.00),
+          ISNULL(u.DailyRate, 600.00),
+          ISNULL(u.HourlyRate, 75.00),
+          ISNULL(u.OvertimeRatePerHour, 0.00),
+          ISNULL(u.StandardWorkingHours, 8.00),
+          u.IsActive,
+          'Migrated from User Master',
+          GETDATE(),
+          GETDATE()
+        FROM Users u
+        WHERE (u.BiometricCode IS NOT NULL OR u.Username LIKE 'emp_%')
+          AND NOT EXISTS (
+            SELECT 1 FROM EmployeeMaster em 
+            WHERE (em.BiometricCode = u.BiometricCode AND u.BiometricCode IS NOT NULL)
+               OR em.EmployeeName = ISNULL(u.FullName, u.Username)
+          );
+
+        -- Keep only genuine application users in Users table
+        DELETE FROM Users 
+        WHERE Username LIKE 'emp_%';
+      END
+    `);
+
+    // 3. Ensure EmployeeId column in AttendanceMonthlySummary
+    const checkCol = await pool.request().query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS 
+      WHERE TABLE_NAME = 'AttendanceMonthlySummary' AND COLUMN_NAME = 'EmployeeId'
+    `);
+    if (checkCol.recordset.length === 0) {
+      await pool.request().query(`ALTER TABLE AttendanceMonthlySummary ADD EmployeeId INT NULL;`);
+    }
+
+    await pool.request().query(`
+      UPDATE s
+      SET s.EmployeeId = em.EmployeeId
+      FROM AttendanceMonthlySummary s
+      JOIN EmployeeMaster em ON s.BiometricCode = em.BiometricCode
+      WHERE s.EmployeeId IS NULL;
+    `);
+
+    console.log('[Migrations] MSSQL EmployeeMaster and Attendance schemas verified successfully.');
+  } catch (err) {
+    console.error('[Migrations] Error running MSSQL migrations:', err.message);
+  }
 }
 
 async function autoHealMssqlSchema() {}

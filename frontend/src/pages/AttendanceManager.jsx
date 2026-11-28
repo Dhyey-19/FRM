@@ -51,7 +51,8 @@ import {
   Cancel as CancelIcon,
   Warning as WarningIcon,
   Refresh as RefreshIcon,
-  Calculate as CalculateIcon
+  Calculate as CalculateIcon,
+  Badge as BadgeIcon
 } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
 import { ensureNumericWorksheet } from '../utils/excelHelper';
@@ -122,7 +123,7 @@ const AttendanceManager = () => {
 
   const API_BASE = `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/attendance`;
 
-  // Recalculate all employee salaries for the selected month as per current User Master
+  // Recalculate all employee salaries for the selected month as per current Employee Master
   const handleRecalculateAsPerMaster = async () => {
     if (!selectedMonth) return;
     setRecalculating(true);
@@ -135,7 +136,7 @@ const AttendanceManager = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setRecalculateMessage(data.message || 'Salaries successfully recalculated as per User Master.');
+        setRecalculateMessage(data.message || 'Salaries successfully recalculated as per Employee Master.');
         fetchSummary(selectedMonth, selectedDept, searchTerm);
         if (currentTab === 1) fetchMatrix(selectedMonth);
       } else {
@@ -517,6 +518,14 @@ const AttendanceManager = () => {
           </Box>
 
           <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Button
+              variant="outlined"
+              href="/dashboard/employees"
+              startIcon={<BadgeIcon />}
+              sx={{ borderColor: '#0F3B66', color: '#0F3B66', fontWeight: 600 }}
+            >
+              Employee Master
+            </Button>
             <Button
               variant="contained"
               startIcon={<UploadIcon />}
