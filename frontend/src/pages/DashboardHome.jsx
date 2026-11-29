@@ -51,9 +51,11 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import BOMShortfallModal from '../components/common/BOMShortfallModal';
+import { hasMenuAccess, getLoggedUser } from '../utils/auth';
 
 const DashboardHome = () => {
   const navigate = useNavigate();
+  const canViewDashboard = hasMenuAccess('/dashboard');
   const [kpis, setKpis] = useState(null);
   const [loading, setLoading] = useState(true);
   
@@ -124,9 +126,38 @@ const DashboardHome = () => {
   };
 
   useEffect(() => {
+    if (!canViewDashboard) {
+      const user = getLoggedUser();
+      const rawMenus = user?.AllowedMenus;
+      const allowed = Array.isArray(rawMenus)
+        ? rawMenus
+        : (rawMenus ? String(rawMenus).split(',').map(p => p.trim()).filter(Boolean) : []);
+      const firstAllowed = allowed.find(p => p && p !== '/dashboard' && p !== '*');
+      if (firstAllowed) {
+        navigate(firstAllowed, { replace: true });
+      } else {
+        setLoading(false);
+      }
+      return;
+    }
     fetchKPIs();
     fetchTaskKpis();
-  }, []);
+  }, [canViewDashboard, navigate]);
+
+  if (!canViewDashboard) {
+    return (
+      <Box sx={{ p: 4, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <Paper sx={{ p: 4, textAlign: 'center', maxWidth: 480, borderRadius: 2, border: '1px solid #e2e8f0', boxShadow: 'none' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F3B66', mb: 1 }}>
+            Welcome to FRM ERP
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Dashboard view is not enabled for your account. Please select a permitted module from the sidebar menu.
+          </Typography>
+        </Paper>
+      </Box>
+    );
+  }
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-IN', {

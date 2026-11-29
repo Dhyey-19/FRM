@@ -192,12 +192,12 @@ const Sidebar = ({
         <List sx={{ py: 0.5, px: isCollapsed && !isMobile ? 0.8 : 2, pt: 1, overflowX: 'hidden' }}>
           {(() => {
             const hasMenuAccess = (path) => {
-              if (!path || path === '/dashboard' || path === '/dashboard/tasks' || path === '/dashboard/settings') return true;
+              if (!path || path === '/dashboard/tasks' || path === '/dashboard/settings') return true;
 
               const cleanPath = path.split('?')[0];
 
-              // Always ensure Admin has access to critical management routes
-              if (isAdmin && (cleanPath === '/dashboard/user-access' || cleanPath === '/dashboard/users' || cleanPath === '/dashboard/company-profile' || cleanPath === '/dashboard/system-maintenance')) {
+              // Always ensure Admin has access to critical management routes and dashboard
+              if (isAdmin && (cleanPath === '/dashboard' || cleanPath === '/dashboard/user-access' || cleanPath === '/dashboard/users' || cleanPath === '/dashboard/company-profile' || cleanPath === '/dashboard/system-maintenance')) {
                 return true;
               }
 

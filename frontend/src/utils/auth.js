@@ -31,7 +31,7 @@ export const hasMenuAccess = (path) => {
   const user = getLoggedUser();
   const role = String(user.UserRole || user.role || '').toUpperCase();
   if (role === 'ADMIN' || role === 'ADMINISTRATOR') return true;
-  if (!path || path === '/dashboard') return true;
+  if (!path) return true;
   
   const cleanPath = path.split('?')[0];
   const menus = user.AllowedMenus;
