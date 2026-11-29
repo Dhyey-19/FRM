@@ -308,6 +308,10 @@ function autoHealSQLiteSchema(db, saveToDisk) {
       db.exec('ALTER TABLE "OutwardHeader" ADD COLUMN "GROSSWT" DECIMAL(10, 3) DEFAULT 0;');
       didModify = true;
     }
+    if (!outHdrCols.includes('PackingListData')) {
+      db.exec('ALTER TABLE "OutwardHeader" ADD COLUMN "PackingListData" TEXT NULL;');
+      didModify = true;
+    }
   } catch (e) {
     console.warn('[AutoHeal] LedgerMaster/Users check:', e.message);
   }
@@ -440,6 +444,8 @@ async function runMssqlMigrations(pool, sqlLib) {
         ALTER TABLE OutwardHeader ADD NETWT DECIMAL(10, 3) DEFAULT 0;
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OutwardHeader') AND name = 'GROSSWT')
         ALTER TABLE OutwardHeader ADD GROSSWT DECIMAL(10, 3) DEFAULT 0;
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OutwardHeader') AND name = 'PackingListData')
+        ALTER TABLE OutwardHeader ADD PackingListData NVARCHAR(MAX) NULL;
     `);
 
     console.log('[Migrations] MSSQL EmployeeMaster and Attendance schemas verified successfully.');

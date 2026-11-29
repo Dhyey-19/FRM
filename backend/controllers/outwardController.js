@@ -824,6 +824,39 @@ exports.updateOutwardPod = async (req, res) => {
   }
 };
 
+// PUT /api/outwards/:id/packing-list
+exports.updateOutwardPackingList = async (req, res) => {
+  const { id } = req.params;
+  const { PackingListData, NETWT, GROSSWT } = req.body;
+
+  try {
+    const pool = await connectDB();
+    const jsonStr = typeof PackingListData === 'string' ? PackingListData : JSON.stringify(PackingListData || {});
+
+    const result = await pool.request()
+      .input('ID', sql.Numeric(8, 0), id)
+      .input('PackingListData', sql.NVarChar(sql.MAX), jsonStr)
+      .input('NETWT', sql.Numeric(10, 3), NETWT !== undefined ? (parseFloat(NETWT) || 0) : null)
+      .input('GROSSWT', sql.Numeric(10, 3), GROSSWT !== undefined ? (parseFloat(GROSSWT) || 0) : null)
+      .query(`
+        UPDATE OutwardHeader
+        SET PackingListData = @PackingListData,
+            NETWT = COALESCE(@NETWT, NETWT),
+            GROSSWT = COALESCE(@GROSSWT, GROSSWT)
+        WHERE ID = @ID
+      `);
+
+    if (result.rowsAffected[0] === 0) {
+      return res.status(404).json({ message: 'Outward record not found' });
+    }
+
+    res.status(200).json({ success: true, message: 'Packing list saved successfully' });
+  } catch (error) {
+    console.error('Error saving packing list:', error);
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
 // GET /api/outwards/pending-pod
 // Dedicated report of invoices where Date of POD is NOT entered (pending delivery)
 exports.getPendingPodReport = async (req, res) => {

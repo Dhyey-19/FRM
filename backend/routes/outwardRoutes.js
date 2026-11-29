@@ -9,6 +9,7 @@ router.get('/', outwardController.getOutwards);
 router.post('/', outwardController.addOutward);
 router.patch('/:id/pod', outwardController.updateOutwardPod);
 router.put('/:id/pod', outwardController.updateOutwardPod);
+router.put('/:id/packing-list', outwardController.updateOutwardPackingList);
 router.put('/:id', outwardController.updateOutward);
 router.delete('/:id', outwardController.deleteOutward);
 

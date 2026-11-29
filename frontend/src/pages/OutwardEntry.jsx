@@ -49,6 +49,7 @@ const OutwardEntry = () => {
   const [loading, setLoading] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState('');
+  const [previewTitle, setPreviewTitle] = useState('Document Preview');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [searchTerm, setSearchTerm] = useState('');
@@ -188,6 +189,168 @@ const OutwardEntry = () => {
       alert('Error updating POD details: ' + err.message);
     } finally {
       setSavingQuickPod(false);
+    }
+  };
+
+  // Packing List Builder Modal State
+  const [packingModalOpen, setPackingModalOpen] = useState(false);
+  const [selectedPackingRow, setSelectedPackingRow] = useState(null);
+  const [savingPackingList, setSavingPackingList] = useState(false);
+  const [packingForm, setPackingForm] = useState({
+    totalBoxes: 1,
+    marksAndNumbers: '',
+    packageType: 'Corrugated Boxes',
+    remarks: '',
+    boxes: []
+  });
+
+  const handleOpenPackingListModal = (row) => {
+    setSelectedPackingRow(row);
+    let parsed = null;
+    if (row.PackingListData) {
+      try {
+        parsed = typeof row.PackingListData === 'string' ? JSON.parse(row.PackingListData) : row.PackingListData;
+      } catch (e) {
+        parsed = null;
+      }
+    }
+
+    if (parsed && Array.isArray(parsed.boxes) && parsed.boxes.length > 0) {
+      setPackingForm({
+        totalBoxes: parsed.totalBoxes || parsed.boxes.length,
+        marksAndNumbers: parsed.marksAndNumbers || '',
+        packageType: parsed.packageType || 'Corrugated Boxes',
+        remarks: parsed.remarks ?? (row.REMARK || row.PodRemarks || ''),
+        boxes: parsed.boxes.map((b, idx) => ({
+          boxNo: b.boxNo || `Box ${idx + 1}`,
+          marksAndNumbers: b.marksAndNumbers || '',
+          itemDescription: b.itemDescription || '',
+          qty: b.qty ?? '',
+          unit: b.unit || '',
+          netWt: b.netWt ?? '',
+          grossWt: b.grossWt ?? '',
+          dimensions: b.dimensions || ''
+        }))
+      });
+    } else {
+      const detailsSource = row.Details || [];
+      const initialBoxes = detailsSource.length > 0
+        ? detailsSource.map((d, idx) => {
+            const matched = items.find(item => item.ItemCode === d.ITEMCODE && (item.SubCode || '') === (d.SUBCODE || ''));
+            const itemName = d.ItemName || matched?.ItemName || d.ITEMCODE || '';
+            const codePart = d.SUBCODE ? `${d.ITEMCODE}/${d.SUBCODE}` : d.ITEMCODE;
+            return {
+              boxNo: `Box ${idx + 1}`,
+              marksAndNumbers: '',
+              itemDescription: codePart && itemName !== codePart ? `${itemName} (${codePart})` : itemName,
+              qty: d.QUANTITY !== undefined && d.QUANTITY !== null ? String(d.QUANTITY) : '',
+              unit: d.UNIT || '',
+              netWt: idx === 0 && row.NETWT ? String(row.NETWT) : '',
+              grossWt: idx === 0 && row.GROSSWT ? String(row.GROSSWT) : '',
+              dimensions: ''
+            };
+          })
+        : [{
+            boxNo: 'Box 1',
+            marksAndNumbers: '',
+            itemDescription: '',
+            qty: '',
+            unit: '',
+            netWt: row.NETWT ? String(row.NETWT) : '',
+            grossWt: row.GROSSWT ? String(row.GROSSWT) : '',
+            dimensions: ''
+          }];
+
+      setPackingForm({
+        totalBoxes: initialBoxes.length,
+        marksAndNumbers: `1 to ${initialBoxes.length}`,
+        packageType: 'Corrugated Boxes',
+        remarks: row.REMARK || row.PodRemarks || '',
+        boxes: initialBoxes
+      });
+    }
+    setPackingModalOpen(true);
+  };
+
+  const handleAddPackingBox = () => {
+    setPackingForm(prev => {
+      const nextBoxes = [
+        ...prev.boxes,
+        {
+          boxNo: `Box ${prev.boxes.length + 1}`,
+          marksAndNumbers: '',
+          itemDescription: '',
+          qty: '',
+          unit: '',
+          netWt: '',
+          grossWt: '',
+          dimensions: ''
+        }
+      ];
+      return {
+        ...prev,
+        totalBoxes: nextBoxes.length,
+        boxes: nextBoxes
+      };
+    });
+  };
+
+  const handleRemovePackingBox = (index) => {
+    setPackingForm(prev => {
+      const nextBoxes = prev.boxes.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        totalBoxes: Math.max(1, nextBoxes.length),
+        boxes: nextBoxes
+      };
+    });
+  };
+
+  const handlePackingBoxChange = (index, field, value) => {
+    setPackingForm(prev => {
+      const nextBoxes = prev.boxes.map((b, i) => (i === index ? { ...b, [field]: value } : b));
+      return { ...prev, boxes: nextBoxes };
+    });
+  };
+
+  const handleSaveAndGeneratePackingList = async () => {
+    if (!selectedPackingRow) return;
+    setSavingPackingList(true);
+    const totalNetWt = packingForm.boxes.reduce((sum, b) => sum + (parseFloat(b.netWt) || 0), 0);
+    const totalGrossWt = packingForm.boxes.reduce((sum, b) => sum + (parseFloat(b.grossWt) || 0), 0);
+    const finalNetWt = totalNetWt > 0 ? Number(totalNetWt.toFixed(3)) : (selectedPackingRow.NETWT || null);
+    const finalGrossWt = totalGrossWt > 0 ? Number(totalGrossWt.toFixed(3)) : (selectedPackingRow.GROSSWT || null);
+
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/outwards/${selectedPackingRow.ID}/packing-list`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          PackingListData: packingForm,
+          NETWT: finalNetWt,
+          GROSSWT: finalGrossWt
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const serialized = JSON.stringify(packingForm);
+        const updatedRow = {
+          ...selectedPackingRow,
+          PackingListData: serialized,
+          NETWT: finalNetWt,
+          GROSSWT: finalGrossWt
+        };
+        setOutwards(prev => prev.map(o => (o.ID === selectedPackingRow.ID ? updatedRow : o)));
+        setPackingModalOpen(false);
+        handlePrintPackingList(updatedRow, packingForm);
+      } else {
+        alert(data.message || 'Error saving Packing List');
+      }
+    } catch (err) {
+      console.error('Error saving packing list:', err);
+      alert('Error saving Packing List: ' + err.message);
+    } finally {
+      setSavingPackingList(false);
     }
   };
 
@@ -1131,8 +1294,43 @@ const OutwardEntry = () => {
     await generatePDF(row, ledgerObj, false);
   };
 
-  const handlePrintPackingList = (row) => {
+  const handlePrintPackingList = (row, packingData = null) => {
     const ledgerObj = ledgers.find(l => l.Id === row.LEDGERID) || { LedgerName: row.LedgerName };
+    let resolvedPacking = packingData;
+    if (!resolvedPacking && row.PackingListData) {
+      try {
+        resolvedPacking = typeof row.PackingListData === 'string' ? JSON.parse(row.PackingListData) : row.PackingListData;
+      } catch (e) {
+        resolvedPacking = null;
+      }
+    }
+
+    const boxesSource = resolvedPacking && Array.isArray(resolvedPacking.boxes) && resolvedPacking.boxes.length > 0
+      ? resolvedPacking.boxes
+      : (row.Details || []).map((d, idx) => {
+          const matched = items.find(item => item.ItemCode === d.ITEMCODE && (item.SubCode || '') === (d.SUBCODE || ''));
+          const itemName = d.ItemName || matched?.ItemName || '-';
+          const itemCodeDisplay = d.SUBCODE ? `${d.ITEMCODE} / ${d.SUBCODE}` : d.ITEMCODE;
+          return {
+            boxNo: `Box ${idx + 1}`,
+            marksAndNumbers: '',
+            itemDescription: `${itemName} (${itemCodeDisplay})`,
+            qty: d.QUANTITY || 0,
+            unit: d.UNIT || '-',
+            netWt: '',
+            grossWt: '',
+            dimensions: ''
+          };
+        });
+
+    const totalBoxes = resolvedPacking?.totalBoxes || boxesSource.length || 0;
+    const marksAndNumbers = resolvedPacking?.marksAndNumbers || '-';
+    const packageType = resolvedPacking?.packageType || 'Corrugated Boxes';
+    const boxTotalNet = boxesSource.reduce((sum, b) => sum + (parseFloat(b.netWt) || 0), 0);
+    const boxTotalGross = boxesSource.reduce((sum, b) => sum + (parseFloat(b.grossWt) || 0), 0);
+    const displayNetWt = boxTotalNet > 0 ? boxTotalNet : (parseFloat(row.NETWT) || 0);
+    const displayGrossWt = boxTotalGross > 0 ? boxTotalGross : (parseFloat(row.GROSSWT) || 0);
+
     const doc = new jsPDF();
     const companyName = companyProfile ? companyProfile.CompanyName : 'FRM Enterprise';
 
@@ -1232,73 +1430,106 @@ const OutwardEntry = () => {
       currentY += 4;
     }
 
-    // Shipment Weight Summary Box on the right side
+    // Shipment & Packaging Summary Box on the right side
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(130, dividerY + 4, 66, 22, 1.5, 1.5, 'FD');
+    doc.roundedRect(122, dividerY + 4, 74, 34, 1.5, 1.5, 'FD');
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 59, 102);
-    doc.text('SHIPMENT WEIGHT SUMMARY', 134, dividerY + 9);
+    doc.text('PACKAGING & WEIGHT SUMMARY', 126, dividerY + 9);
+
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(40);
-    doc.text(`Net Weight:`, 134, dividerY + 15);
+    doc.text('No. of Boxes:', 126, dividerY + 14.5);
     doc.setFont('helvetica', 'bold');
-    doc.text(row.NETWT ? `${Number(row.NETWT).toFixed(3)} kg` : '-', 192, dividerY + 15, { align: 'right' });
+    doc.text(`${totalBoxes} (${packageType})`, 192, dividerY + 14.5, { align: 'right' });
+
     doc.setFont('helvetica', 'normal');
-    doc.text(`Gross Weight:`, 134, dividerY + 21);
+    doc.text('Marks & Nos.:', 126, dividerY + 20);
     doc.setFont('helvetica', 'bold');
-    doc.text(row.GROSSWT ? `${Number(row.GROSSWT).toFixed(3)} kg` : '-', 192, dividerY + 21, { align: 'right' });
+    doc.text(String(marksAndNumbers).slice(0, 28), 192, dividerY + 20, { align: 'right' });
 
-    const tableStartY = Math.max(currentY + 6, dividerY + 32);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Total Net Wt:', 126, dividerY + 25.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text(displayNetWt > 0 ? `${displayNetWt.toFixed(3)} kg` : '-', 192, dividerY + 25.5, { align: 'right' });
 
-    const detailsSource = row.Details || [];
-    const tableColumn = ['Sr.', 'Item Code', 'Item Description', 'HSN / SAC', 'Qty', 'Unit'];
-    const tableRows = detailsSource.map((d, index) => {
-      const matched = items.find(item => item.ItemCode === d.ITEMCODE && (item.SubCode || '') === (d.SUBCODE || ''));
-      const itemName = d.ItemName || matched?.ItemName || '-';
-      const itemCodeDisplay = d.SUBCODE ? `${d.ITEMCODE} / ${d.SUBCODE}` : d.ITEMCODE;
-      const hsnCode = d.HSNCode || matched?.HSNCode || '-';
+    doc.setFont('helvetica', 'normal');
+    doc.text('Total Gross Wt:', 126, dividerY + 31);
+    doc.setFont('helvetica', 'bold');
+    doc.text(displayGrossWt > 0 ? `${displayGrossWt.toFixed(3)} kg` : '-', 192, dividerY + 31, { align: 'right' });
+
+    const tableStartY = Math.max(currentY + 6, dividerY + 42);
+
+    const tableColumn = ['Sr.', 'Box / Marks & Nos.', 'Item Description', 'Qty', 'Unit', 'Net Wt (kg)', 'Gross Wt (kg)', 'Dimensions / Notes'];
+    const tableRows = boxesSource.map((b, index) => {
+      const boxLabel = [b.boxNo, b.marksAndNumbers].filter(Boolean).join(' / ') || `Box ${index + 1}`;
       return [
         index + 1,
-        itemCodeDisplay,
-        itemName,
-        hsnCode,
-        Number(d.QUANTITY || 0).toFixed(2),
-        d.UNIT || '-'
+        boxLabel,
+        b.itemDescription || '-',
+        b.qty !== '' && b.qty !== null && b.qty !== undefined ? Number(b.qty).toFixed(2) : '-',
+        b.unit || '-',
+        b.netWt !== '' && b.netWt !== null && b.netWt !== undefined ? Number(b.netWt).toFixed(3) : '-',
+        b.grossWt !== '' && b.grossWt !== null && b.grossWt !== undefined ? Number(b.grossWt).toFixed(3) : '-',
+        b.dimensions || '-'
       ];
     });
+
+    const totalQty = boxesSource.reduce((sum, b) => sum + (parseFloat(b.qty) || 0), 0);
+    tableRows.push([
+      '',
+      `Total: ${totalBoxes} Box(es)`,
+      '',
+      totalQty > 0 ? totalQty.toFixed(2) : '-',
+      '',
+      displayNetWt > 0 ? displayNetWt.toFixed(3) : '-',
+      displayGrossWt > 0 ? displayGrossWt.toFixed(3) : '-',
+      ''
+    ]);
 
     autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
       startY: tableStartY,
       theme: 'grid',
-      headStyles: { fillColor: [15, 59, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
-      styles: { fontSize: 8.5, cellPadding: 2 },
+      headStyles: { fillColor: [15, 59, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+      styles: { fontSize: 8, cellPadding: 2 },
       columnStyles: {
-        0: { width: 12, halign: 'center' },
+        0: { width: 10, halign: 'center' },
         1: { width: 32 },
-        3: { width: 24, halign: 'center' },
-        4: { width: 22, halign: 'right', fontStyle: 'bold' },
-        5: { width: 18, halign: 'center' }
+        3: { width: 16, halign: 'right', fontStyle: 'bold' },
+        4: { width: 14, halign: 'center' },
+        5: { width: 21, halign: 'right' },
+        6: { width: 22, halign: 'right' },
+        7: { width: 26 }
+      },
+      didParseCell: (data) => {
+        if (data.row.index === tableRows.length - 1) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [241, 245, 249];
+        }
       }
     });
 
     const finalY = doc.lastAutoTable.finalY + 8;
-    const totalQty = detailsSource.reduce((sum, d) => sum + (parseFloat(d.QUANTITY) || 0), 0);
-
-    doc.setFontSize(9.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 59, 102);
-    doc.text(`Total Packed Quantity: ${totalQty.toFixed(2)}`, 14, finalY);
+    doc.text(
+      `Total Boxes: ${totalBoxes}   |   Total Qty: ${totalQty.toFixed(2)}   |   Net Wt: ${displayNetWt > 0 ? displayNetWt.toFixed(3) + ' kg' : '-'}   |   Gross Wt: ${displayGrossWt > 0 ? displayGrossWt.toFixed(3) + ' kg' : '-'}`,
+      14,
+      finalY
+    );
 
     let noteY = finalY + 6;
-    if (row.REMARK || row.PodRemarks) {
+    const remarkText = resolvedPacking?.remarks || row.REMARK || row.PodRemarks;
+    if (remarkText) {
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(70);
-      doc.text(`Remarks: ${row.REMARK || row.PodRemarks}`, 14, noteY);
+      doc.text(`Remarks: ${remarkText}`, 14, noteY);
       noteY += 8;
     }
 
@@ -1665,7 +1896,7 @@ const OutwardEntry = () => {
                     <IconButton color="secondary" size="small" onClick={() => handlePrint(row)} title="Print Invoice">
                       <PrintIcon fontSize="small" />
                     </IconButton>
-                    <IconButton color="success" size="small" onClick={() => handlePrintPackingList(row)} title="Generate Packing List">
+                    <IconButton color="success" size="small" onClick={() => handleOpenPackingListModal(row)} title="Generate Packing List">
                       <PackingListIcon fontSize="small" />
                     </IconButton>
                     <IconButton color="primary" size="small" onClick={() => handleEditOutward(row)} disabled={!hasEditPermission()} title="Edit">
@@ -2326,6 +2557,211 @@ const OutwardEntry = () => {
         </DialogActions>
       </Dialog>
 
+      {/* Packing List Builder Modal */}
+      <Dialog
+        open={packingModalOpen}
+        onClose={() => setPackingModalOpen(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: 2 } }}
+      >
+        <DialogTitle sx={{ bgcolor: 'success.main', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PackingListIcon />
+            <Typography variant="h6" fontWeight={700}>
+              Packing List Builder — {selectedPackingRow?.OUTWARDNO}
+            </Typography>
+          </Box>
+          <IconButton size="small" sx={{ color: 'white' }} onClick={() => setPackingModalOpen(false)}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: 2.5 }}>
+          <Grid container spacing={2} sx={{ mb: 2, mt: 0.5 }}>
+            <Grid item xs={12} sm={3}>
+              <TextField
+                label="No. of Boxes / Packages"
+                type="number"
+                size="small"
+                fullWidth
+                inputProps={{ min: 1 }}
+                value={packingForm.totalBoxes}
+                onChange={(e) => setPackingForm(prev => ({ ...prev, totalBoxes: Math.max(1, parseInt(e.target.value, 10) || 1) }))}
+              />
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <TextField
+                label="Package Type"
+                size="small"
+                fullWidth
+                placeholder="e.g., Corrugated Boxes, Pallets"
+                value={packingForm.packageType}
+                onChange={(e) => setPackingForm(prev => ({ ...prev, packageType: e.target.value }))}
+              />
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <TextField
+                label="Marks & Numbers"
+                size="small"
+                fullWidth
+                placeholder="e.g., 1 to 5 / FRM-01"
+                value={packingForm.marksAndNumbers}
+                onChange={(e) => setPackingForm(prev => ({ ...prev, marksAndNumbers: e.target.value }))}
+              />
+            </Grid>
+            <Grid item xs={12} sm={3}>
+              <TextField
+                label="Packing Remarks"
+                size="small"
+                fullWidth
+                value={packingForm.remarks}
+                onChange={(e) => setPackingForm(prev => ({ ...prev, remarks: e.target.value }))}
+              />
+            </Grid>
+          </Grid>
+
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+            <Typography variant="subtitle2" fontWeight={700} color="primary">
+              Box-wise Breakdown (Net Wt, Gross Wt & Marks)
+            </Typography>
+            <Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={handleAddPackingBox}>
+              Add Box
+            </Button>
+          </Box>
+
+          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 360 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700, width: 110 }}>Box No.</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 140 }}>Marks & Nos.</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Item Description</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 90 }}>Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 85 }}>Unit</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 110 }}>Net Wt (kg)</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 110 }}>Gross Wt (kg)</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: 140 }}>Dimensions / Notes</TableCell>
+                  <TableCell sx={{ width: 45 }} />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {packingForm.boxes.map((box, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={box.boxNo}
+                        onChange={(e) => handlePackingBoxChange(idx, 'boxNo', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        placeholder="Mark #"
+                        value={box.marksAndNumbers}
+                        onChange={(e) => handlePackingBoxChange(idx, 'marksAndNumbers', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={box.itemDescription}
+                        onChange={(e) => handlePackingBoxChange(idx, 'itemDescription', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        fullWidth
+                        value={box.qty}
+                        onChange={(e) => handlePackingBoxChange(idx, 'qty', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        value={box.unit}
+                        onChange={(e) => handlePackingBoxChange(idx, 'unit', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        fullWidth
+                        inputProps={{ step: '0.001' }}
+                        value={box.netWt}
+                        onChange={(e) => handlePackingBoxChange(idx, 'netWt', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        type="number"
+                        fullWidth
+                        inputProps={{ step: '0.001' }}
+                        value={box.grossWt}
+                        onChange={(e) => handlePackingBoxChange(idx, 'grossWt', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        placeholder="L×W×H / Note"
+                        value={box.dimensions}
+                        onChange={(e) => handlePackingBoxChange(idx, 'dimensions', e.target.value)}
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      <IconButton
+                        size="small"
+                        color="error"
+                        disabled={packingForm.boxes.length <= 1}
+                        onClick={() => handleRemovePackingBox(idx)}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+          <Box sx={{ mt: 2, p: 1.5, bgcolor: '#f8fafc', borderRadius: 1, border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+            <Typography variant="body2" fontWeight={700}>
+              Total Boxes: {packingForm.totalBoxes}
+            </Typography>
+            <Typography variant="body2" fontWeight={700}>
+              Total Net Weight: {packingForm.boxes.reduce((s, b) => s + (parseFloat(b.netWt) || 0), 0).toFixed(3)} kg
+            </Typography>
+            <Typography variant="body2" fontWeight={700}>
+              Total Gross Weight: {packingForm.boxes.reduce((s, b) => s + (parseFloat(b.grossWt) || 0), 0).toFixed(3)} kg
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+          <Button onClick={() => setPackingModalOpen(false)} variant="outlined" color="inherit">
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSaveAndGeneratePackingList}
+            variant="contained"
+            color="success"
+            disabled={savingPackingList}
+            sx={{ px: 3, fontWeight: 600 }}
+          >
+            {savingPackingList ? 'Saving...' : 'Save & Generate PDF'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <DeleteConfirmModal
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
@@ -2338,7 +2774,7 @@ const OutwardEntry = () => {
         open={previewOpen} 
         onClose={() => setPreviewOpen(false)} 
         pdfUrl={previewUrl} 
-        title="Document Preview" 
+        title={previewTitle} 
       />
 
       <EInvoiceModal 
