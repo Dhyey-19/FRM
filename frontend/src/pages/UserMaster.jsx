@@ -54,7 +54,7 @@ const defaultForm = {
   Username: '',
   Password: '',
   MobileNo: '',
-  UserRole: 'OPERATOR',
+  UserRole: 'SUPERVISOR',
   IsActive: true,
   IsAdd: false,
   IsEdit: false,
@@ -151,7 +151,7 @@ const UserMaster = () => {
         Username: user.Username,
         Password: user.Password || '',
         MobileNo: user.MobileNo || '',
-        UserRole: user.UserRole || 'OPERATOR',
+        UserRole: user.UserRole || 'SUPERVISOR',
         IsActive: !!user.IsActive,
         IsAdd: isAdmin ? true : !!user.IsAdd,
         IsEdit: isAdmin ? true : !!user.IsEdit,
@@ -437,7 +437,7 @@ const UserMaster = () => {
                       </TableCell>
                       <TableCell>
                         <Chip 
-                          label={user.UserRole || 'OPERATOR'} 
+                          label={user.UserRole || 'SUPERVISOR'} 
                           size="small" 
                           color={user.UserRole === 'ADMIN' ? 'error' : user.UserRole === 'MANAGER' ? 'primary' : 'default'}
                           sx={{ fontSize: '0.72rem', height: 20, fontWeight: 700 }}
@@ -573,7 +573,7 @@ const UserMaster = () => {
                 >
                   <MenuItem value="ADMIN">ADMIN</MenuItem>
                   <MenuItem value="MANAGER">MANAGER</MenuItem>
-                  <MenuItem value="OPERATOR">OPERATOR</MenuItem>
+                  <MenuItem value="SUPERVISOR">SUPERVISOR</MenuItem>
                   <MenuItem value="ACCOUNTANT">ACCOUNTANT</MenuItem>
                 </TextField>
               </Grid>

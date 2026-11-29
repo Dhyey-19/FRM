@@ -617,7 +617,7 @@ const PurchaseOrder = () => {
       return;
     }
     if (!ledgerId) {
-      setDialogError('Please select an Account Ledger / Customer.');
+      setDialogError('Please select an Account Name / Customer.');
       return;
     }
 

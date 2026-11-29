@@ -5,7 +5,7 @@ exports.getLedgers = async (req, res) => {
     const pool = await connectDB();
     const result = await pool.request().query(`
       SELECT 
-        l.Id, l.LedgerName, l.AccountGroupID, l.Address, l.City, l.State, l.GSTIN, l.MobileNo, l.Email,
+        l.Id, l.LedgerName, l.AccountGroupID, l.Address, l.City, l.State, l.Pincode, l.GSTIN, l.PAN, l.UdhyamNo, l.MobileNo, l.Email,
         l.BankName, l.AccountNo, l.IFSC, l.UPI, l.OwnBrand, l.OtherBrand, l.Discount, l.CD, l.Bill,
         l.PaymentTerm, l.Transport, ISNULL(l.DeliveryDays, 0) AS DeliveryDays, l.Remark,
         ISNULL(l.OpeningBalance, 0) as OpeningBalance,
@@ -161,13 +161,13 @@ exports.getReceivableReport = async (req, res) => {
 
 exports.addLedger = async (req, res) => {
   const { 
-    LedgerName, AccountGroupID, Address, City, State, GSTIN, MobileNo, Email, 
+    LedgerName, AccountGroupID, Address, City, State, Pincode, GSTIN, PAN, UdhyamNo, MobileNo, Email, 
     OpeningBalance, ClosingBalance, BankName, AccountNo, IFSC, UPI, OwnBrand, OtherBrand, 
     Discount, CD, Bill, PaymentTerm, Transport, DeliveryDays, Remark 
   } = req.body;
 
   if (!LedgerName || !AccountGroupID) {
-    return res.status(400).json({ message: 'Ledger Name and Account Group are required' });
+    return res.status(400).json({ message: 'Account Name and Account Group are required' });
   }
 
   try {
@@ -179,7 +179,7 @@ exports.addLedger = async (req, res) => {
       .query('SELECT * FROM LedgerMaster WHERE LedgerName = @LedgerName');
       
     if (check.recordset.length > 0) {
-      return res.status(400).json({ message: 'Ledger Name already exists' });
+      return res.status(400).json({ message: 'Account Name already exists' });
     }
 
     await pool.request()
@@ -188,7 +188,10 @@ exports.addLedger = async (req, res) => {
       .input('Address', sql.VarChar(255), Address || null)
       .input('City', sql.VarChar(20), City || null)
       .input('State', sql.VarChar(20), State || null)
+      .input('Pincode', sql.VarChar(10), Pincode || null)
       .input('GSTIN', sql.VarChar(15), GSTIN || null)
+      .input('PAN', sql.VarChar(15), PAN || null)
+      .input('UdhyamNo', sql.VarChar(30), UdhyamNo || null)
       .input('MobileNo', sql.VarChar(10), MobileNo || null)
       .input('Email', sql.VarChar(50), Email || null)
       .input('OpeningBalance', sql.Numeric(12,2), OpeningBalance || 0)
@@ -208,17 +211,17 @@ exports.addLedger = async (req, res) => {
       .input('Remark', sql.VarChar(100), Remark || null)
       .query(`
         INSERT INTO LedgerMaster (
-          LedgerName, AccountGroupID, Address, City, State, GSTIN, MobileNo, Email,
+          LedgerName, AccountGroupID, Address, City, State, Pincode, GSTIN, PAN, UdhyamNo, MobileNo, Email,
           OpeningBalance, ClosingBalance, BankName, AccountNo, IFSC, UPI, OwnBrand, OtherBrand,
           Discount, CD, Bill, PaymentTerm, Transport, DeliveryDays, Remark
         ) VALUES (
-          @LedgerName, @AccountGroupID, @Address, @City, @State, @GSTIN, @MobileNo, @Email,
+          @LedgerName, @AccountGroupID, @Address, @City, @State, @Pincode, @GSTIN, @PAN, @UdhyamNo, @MobileNo, @Email,
           @OpeningBalance, @ClosingBalance, @BankName, @AccountNo, @IFSC, @UPI, @OwnBrand, @OtherBrand,
           @Discount, @CD, @Bill, @PaymentTerm, @Transport, @DeliveryDays, @Remark
         )
       `);
       
-    res.status(201).json({ message: 'Ledger added successfully' });
+    res.status(201).json({ message: 'Account added successfully' });
   } catch (error) {
     console.error('Error adding ledger:', error);
     res.status(500).json({ message: 'Server error' });
@@ -228,13 +231,13 @@ exports.addLedger = async (req, res) => {
 exports.updateLedger = async (req, res) => {
   const { id } = req.params; // This is the numeric Id now
   const { 
-    LedgerName, AccountGroupID, Address, City, State, GSTIN, MobileNo, Email, 
+    LedgerName, AccountGroupID, Address, City, State, Pincode, GSTIN, PAN, UdhyamNo, MobileNo, Email, 
     OpeningBalance, ClosingBalance, BankName, AccountNo, IFSC, UPI, OwnBrand, OtherBrand, 
     Discount, CD, Bill, PaymentTerm, Transport, DeliveryDays, Remark 
   } = req.body;
 
   if (!LedgerName || !AccountGroupID) {
-    return res.status(400).json({ message: 'Ledger Name and Account Group are required' });
+    return res.status(400).json({ message: 'Account Name and Account Group are required' });
   }
 
   try {
@@ -245,7 +248,7 @@ exports.updateLedger = async (req, res) => {
       .query('SELECT Id FROM LedgerMaster WHERE Id = @Id');
       
     if (checkSys.recordset.length > 0 === false) {
-      return res.status(404).json({ message: 'Ledger not found' });
+      return res.status(404).json({ message: 'Account not found' });
     }
 
     await pool.request()
@@ -255,7 +258,10 @@ exports.updateLedger = async (req, res) => {
       .input('Address', sql.VarChar(255), Address || null)
       .input('City', sql.VarChar(20), City || null)
       .input('State', sql.VarChar(20), State || null)
+      .input('Pincode', sql.VarChar(10), Pincode || null)
       .input('GSTIN', sql.VarChar(15), GSTIN || null)
+      .input('PAN', sql.VarChar(15), PAN || null)
+      .input('UdhyamNo', sql.VarChar(30), UdhyamNo || null)
       .input('MobileNo', sql.VarChar(10), MobileNo || null)
       .input('Email', sql.VarChar(50), Email || null)
       .input('OpeningBalance', sql.Numeric(12,2), OpeningBalance || 0)
@@ -276,7 +282,8 @@ exports.updateLedger = async (req, res) => {
       .query(`
         UPDATE LedgerMaster SET 
           LedgerName = @LedgerName, AccountGroupID = @AccountGroupID, Address = @Address, 
-          City = @City, State = @State, GSTIN = @GSTIN, MobileNo = @MobileNo, Email = @Email,
+          City = @City, State = @State, Pincode = @Pincode, GSTIN = @GSTIN, PAN = @PAN, UdhyamNo = @UdhyamNo,
+          MobileNo = @MobileNo, Email = @Email,
           OpeningBalance = @OpeningBalance, 
           ClosingBalance = @OpeningBalance + ISNULL((SELECT SUM(CASE WHEN Mode = 'Debit' THEN Amount ELSE -Amount END) FROM VoucherEntry WHERE LedgerId = @Id), 0),
           BankName = @BankName, 
@@ -286,7 +293,7 @@ exports.updateLedger = async (req, res) => {
         WHERE Id = @Id
       `);
       
-    res.status(200).json({ message: 'Ledger updated successfully' });
+    res.status(200).json({ message: 'Account updated successfully' });
   } catch (error) {
     console.error('Error updating ledger:', error);
     res.status(500).json({ message: 'Server error' });
@@ -1169,12 +1176,15 @@ exports.bulkCreateLedgers = async (req, res) => {
       const upi = (item.UPI || '').slice(0, 50) || null;
       const ownBrand = (item.OwnBrand || item['Own Brand'] || '').slice(0, 50) || null;
       const otherBrand = (item.OtherBrand || item['Other Brand'] || '').slice(0, 50) || null;
+      const pincode = (item.Pincode || item['Pincode'] || '').toString().slice(0, 10) || null;
+      const pan = (item.PAN || item['PAN'] || '').toString().slice(0, 15) || null;
+      const udhyamNo = (item.UdhyamNo || item['Udhyam No'] || '').toString().slice(0, 30) || null;
       const discount = item.Discount !== undefined && item.Discount !== '' ? parseFloat(item.Discount || item['Discount (%)']) || null : null;
       const cd = item.CD !== undefined && item.CD !== '' ? parseFloat(item.CD || item['CD (%)']) || null : null;
       const bill = (item.Bill || '').slice(0, 20) || null;
-      const paymentTerm = (item.PaymentTerm || item['Payment Term'] || '').slice(0, 30) || null;
+      const paymentTerm = (item.PaymentTerm || item['Credit Days'] || item['Payment Term'] || '').toString().slice(0, 30) || null;
       const transport = (item.Transport || '').slice(0, 50) || null;
-      const deliveryDays = parseInt(item.DeliveryDays || item['Delivery Days'] || 0, 10) || 0;
+      const deliveryDays = parseInt(item.DeliveryDays || item['POD Delivery Days'] || item['Delivery Days'] || 0, 10) || 0;
       const remark = (item.Remark || '').slice(0, 255) || null;
 
       // Check if ledger already exists
@@ -1191,7 +1201,10 @@ exports.bulkCreateLedgers = async (req, res) => {
           .input('Address', sql.VarChar(255), address)
           .input('City', sql.VarChar(20), city)
           .input('State', sql.VarChar(20), state)
+          .input('Pincode', sql.VarChar(10), pincode)
           .input('GSTIN', sql.VarChar(15), gstin)
+          .input('PAN', sql.VarChar(15), pan)
+          .input('UdhyamNo', sql.VarChar(30), udhyamNo)
           .input('MobileNo', sql.VarChar(10), mobileNo)
           .input('Email', sql.VarChar(50), email)
           .input('BankName', sql.VarChar(50), bankName)
@@ -1209,8 +1222,8 @@ exports.bulkCreateLedgers = async (req, res) => {
           .input('Remark', sql.VarChar(255), remark)
           .query(`
             UPDATE LedgerMaster SET
-              AccountGroupID = @AccountGroupID, Address = @Address, City = @City, State = @State,
-              GSTIN = @GSTIN, MobileNo = @MobileNo, Email = @Email,
+              AccountGroupID = @AccountGroupID, Address = @Address, City = @City, State = @State, Pincode = @Pincode,
+              GSTIN = @GSTIN, PAN = @PAN, UdhyamNo = @UdhyamNo, MobileNo = @MobileNo, Email = @Email,
               BankName = @BankName, AccountNo = @AccountNo, IFSC = @IFSC, UPI = @UPI,
               OwnBrand = @OwnBrand, OtherBrand = @OtherBrand, Discount = @Discount, CD = @CD,
               Bill = @Bill, PaymentTerm = @PaymentTerm, Transport = @Transport,
@@ -1226,7 +1239,10 @@ exports.bulkCreateLedgers = async (req, res) => {
           .input('Address', sql.VarChar(255), address)
           .input('City', sql.VarChar(20), city)
           .input('State', sql.VarChar(20), state)
+          .input('Pincode', sql.VarChar(10), pincode)
           .input('GSTIN', sql.VarChar(15), gstin)
+          .input('PAN', sql.VarChar(15), pan)
+          .input('UdhyamNo', sql.VarChar(30), udhyamNo)
           .input('MobileNo', sql.VarChar(10), mobileNo)
           .input('Email', sql.VarChar(50), email)
           .input('OpeningBalance', sql.Numeric(12, 2), openingBalance)
@@ -1246,11 +1262,11 @@ exports.bulkCreateLedgers = async (req, res) => {
           .input('Remark', sql.VarChar(255), remark)
           .query(`
             INSERT INTO LedgerMaster (
-              LedgerName, AccountGroupID, Address, City, State, GSTIN, MobileNo, Email,
+              LedgerName, AccountGroupID, Address, City, State, Pincode, GSTIN, PAN, UdhyamNo, MobileNo, Email,
               OpeningBalance, ClosingBalance, BankName, AccountNo, IFSC, UPI,
               OwnBrand, OtherBrand, Discount, CD, Bill, PaymentTerm, Transport, DeliveryDays, Remark
             ) VALUES (
-              @LedgerName, @AccountGroupID, @Address, @City, @State, @GSTIN, @MobileNo, @Email,
+              @LedgerName, @AccountGroupID, @Address, @City, @State, @Pincode, @GSTIN, @PAN, @UdhyamNo, @MobileNo, @Email,
               @OpeningBalance, @ClosingBalance, @BankName, @AccountNo, @IFSC, @UPI,
               @OwnBrand, @OtherBrand, @Discount, @CD, @Bill, @PaymentTerm, @Transport, @DeliveryDays, @Remark
             )

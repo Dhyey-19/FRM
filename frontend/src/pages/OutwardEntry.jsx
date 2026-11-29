@@ -293,17 +293,12 @@ const OutwardEntry = () => {
   }, []);
 
   const calculateRowAmount = (row) => {
-    const unit = row.UNIT ? row.UNIT.trim().toUpperCase() : '';
     const rate = parseFloat(row.RATE) || 0;
     const disc = parseFloat(row.DISCOUNT) || 0;
-    let gross = 0;
-    if (unit === 'KGS' || unit === 'KG') {
-      const netwt = parseFloat(row.NETWT) || 0;
-      gross = netwt * rate;
-    } else {
-      const qty = parseFloat(row.QUANTITY) || 0;
-      gross = qty * rate;
-    }
+    const qty = parseFloat(row.QUANTITY) || 0;
+    const netwt = parseFloat(row.NETWT) || 0;
+    const effectiveQty = qty > 0 ? qty : netwt;
+    const gross = effectiveQty * rate;
     const net = gross * (1 - (disc / 100));
     return net > 0 ? net.toFixed(2) : (gross > 0 ? '0.00' : '');
   };
@@ -1495,7 +1490,7 @@ const OutwardEntry = () => {
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="Account Ledger (Customer)"
+                      label="Account Name (Customer)"
                       placeholder="Select Customer / Party"
                       size="small"
                       required
@@ -1655,16 +1650,13 @@ const OutwardEntry = () => {
             <Table stickyHeader size="small" sx={{ minWidth: 850 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, width: '25%', minWidth: 260 }}>Item</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Gross Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Net Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>10 Pcs Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '8%' }}>Qty</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '7%', textAlign: 'center' }}>Unit</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Rate</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Discount (%)</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>Amount</TableCell>
-                  <TableCell sx={{ width: '3%' }}></TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '38%', minWidth: 260 }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '12%' }}>Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '10%', textAlign: 'center' }}>Unit</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '12%' }}>Rate</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '11%' }}>Discount (%)</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '13%' }}>Amount</TableCell>
+                  <TableCell sx={{ width: '4%' }}></TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -1673,19 +1665,6 @@ const OutwardEntry = () => {
                     ? items.filter(i => (i.ItemType || '').trim().toLowerCase() === itemTypeFilter.trim().toLowerCase())
                     : items;
                   const selectedItem = items.find(i => i.ItemCode === row.ITEMCODE && (i.SubCode || '') === (row.SUBCODE || ''));
-                  let warningMsg = null;
-                  if (selectedItem && selectedItem.StdWeight) {
-                    const netWt = parseFloat(row.NETWT) || 0;
-                    const qty = parseFloat(row.QUANTITY) || 0;
-                    if (qty > 0 && netWt > 0) {
-                      const perPcsWeight = netWt / qty;
-                      const stdWt = parseFloat(selectedItem.StdWeight);
-                      if (perPcsWeight > stdWt) {
-                         const diff = (perPcsWeight - stdWt).toFixed(3);
-                         warningMsg = `+${diff} above std (${stdWt})`;
-                      }
-                    }
-                  }
                   
                   return (
                     <TableRow key={index} sx={{ '& td': { py: 0.5, px: 1 } }}>
@@ -1714,12 +1693,6 @@ const OutwardEntry = () => {
                           sx={{ minWidth: 260, width: '100%' }}
                         />
                       </TableCell>
-                      <TableCell><TextField type="number" size="small" value={row.GROSSWT} onChange={(e) => handleRowChange(index, 'GROSSWT', e.target.value)} fullWidth /></TableCell>
-                      <TableCell>
-                        <TextField type="number" size="small" value={row.NETWT} onChange={(e) => handleRowChange(index, 'NETWT', e.target.value)} fullWidth />
-                        {warningMsg && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5, lineHeight: 1.1 }}>{warningMsg}</Typography>}
-                      </TableCell>
-                      <TableCell><TextField type="number" size="small" placeholder="10 Pcs Wt" value={row.TENPCSWT || ''} onChange={(e) => handleRowChange(index, 'TENPCSWT', e.target.value)} fullWidth inputProps={{ step: "any" }} /></TableCell>
                       <TableCell><TextField type="number" size="small" value={row.QUANTITY} onChange={(e) => handleRowChange(index, 'QUANTITY', e.target.value)} fullWidth /></TableCell>
                       <TableCell align="center">
                         <Chip label={row.UNIT || 'PCS'} size="small" sx={{ fontWeight: 600, bgcolor: '#f1f5f9' }} />

@@ -15,9 +15,9 @@ import * as XLSX from 'xlsx';
 import { ensureNumericWorksheet } from '../utils/excelHelper';
 
 const initialFormState = {
-  LedgerName: '', AccountGroupID: '', Address: '', City: '', State: '', GSTIN: '',
+  LedgerName: '', AccountGroupID: '', Address: '', City: '', State: '', Pincode: '', GSTIN: '', PAN: '', UdhyamNo: '',
   MobileNo: '', Email: '', OpeningBalance: '', ClosingBalance: '', BankName: '', AccountNo: '',
-  IFSC: '', UPI: '', OwnBrand: '', OtherBrand: '', Discount: '', CD: '', Bill: '',
+  IFSC: '', UPI: '', OwnBrand: '', OtherBrand: '',
   PaymentTerm: '', Transport: '', DeliveryDays: '', Remark: ''
 };
 
@@ -237,7 +237,10 @@ const LedgerMaster = () => {
       'Address': l.Address || '',
       'City': l.City || '',
       'State': l.State || '',
+      'Pincode': l.Pincode || '',
       'GSTIN': l.GSTIN || '',
+      'PAN': l.PAN || '',
+      'Udhyam No': l.UdhyamNo || '',
       'Mobile No': l.MobileNo || '',
       'Email': l.Email || '',
       'Opening Balance': Number(l.OpeningBalance) || 0,
@@ -248,12 +251,9 @@ const LedgerMaster = () => {
       'UPI': l.UPI || '',
       'Own Brand': l.OwnBrand || '',
       'Other Brand': l.OtherBrand || '',
-      'Discount (%)': Number(l.Discount) || 0,
-      'CD (%)': Number(l.CD) || 0,
-      'Bill': l.Bill || '',
-      'Payment Term': l.PaymentTerm || '',
+      'Credit Days': l.PaymentTerm || '',
       'Transport': l.Transport || '',
-      'Delivery Days': Number(l.DeliveryDays) || 0,
+      'POD Delivery Days': Number(l.DeliveryDays) || 0,
       'Remark': l.Remark || ''
     }));
     const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -279,12 +279,15 @@ const LedgerMaster = () => {
         if (data.length > 0) {
           const mappedData = data.map((row, idx) => ({
             __rowNum__: idx + 2,
-            LedgerName: row['Ledger Name'] || row.LedgerName || row['Party Name'] || '',
+            LedgerName: row['Account Name'] || row['Ledger Name'] || row.LedgerName || row['Party Name'] || '',
             AccountGroupName: row['Account Group'] || row.AccountGroupName || row.AccountGroup || row['Group Name'] || '',
             Address: row.Address || '',
             City: row.City || '',
             State: row.State || '',
+            Pincode: row.Pincode || '',
             GSTIN: row.GSTIN || '',
+            PAN: row.PAN || '',
+            UdhyamNo: row['Udhyam No'] || row.UdhyamNo || '',
             MobileNo: row['Mobile No'] || row.MobileNo || row.Mobile || '',
             Email: row.Email || '',
             OpeningBalance: row['Opening Balance'] !== undefined ? row['Opening Balance'] : row.OpeningBalance,
@@ -295,12 +298,9 @@ const LedgerMaster = () => {
             UPI: row.UPI || '',
             OwnBrand: row['Own Brand'] || row.OwnBrand || '',
             OtherBrand: row['Other Brand'] || row.OtherBrand || '',
-            Discount: row['Discount (%)'] !== undefined ? row['Discount (%)'] : row.Discount,
-            CD: row['CD (%)'] !== undefined ? row['CD (%)'] : row.CD,
-            Bill: row.Bill || '',
-            PaymentTerm: row['Payment Term'] || row.PaymentTerm || '',
+            PaymentTerm: row['Credit Days'] !== undefined ? row['Credit Days'] : (row['Payment Term'] || row.PaymentTerm || ''),
             Transport: row.Transport || '',
-            DeliveryDays: row['Delivery Days'] !== undefined ? row['Delivery Days'] : row.DeliveryDays,
+            DeliveryDays: row['POD Delivery Days'] !== undefined ? row['POD Delivery Days'] : (row['Delivery Days'] !== undefined ? row['Delivery Days'] : row.DeliveryDays),
             Remark: row.Remark || ''
           })).filter(r => r.LedgerName && String(r.LedgerName).trim());
 
@@ -339,7 +339,7 @@ const LedgerMaster = () => {
     <Box>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F3B66', mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <ContactIcon /> Ledger Master
+          <ContactIcon /> Account Name Master
         </Typography>
       </Box>
 
@@ -348,7 +348,7 @@ const LedgerMaster = () => {
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
             <TextField
               size="small"
-              placeholder="Search ledgers..."
+              placeholder="Search accounts..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -425,7 +425,7 @@ const LedgerMaster = () => {
               disabled={!hasAddPermission()}
               sx={{ width: { xs: '100%', md: 'auto' } }}
             >
-              Add Ledger
+              Add Account
             </Button>
           </Box>
         </Toolbar>
@@ -442,7 +442,7 @@ const LedgerMaster = () => {
           >
             <TableHead sx={{ backgroundColor: '#f8fafc' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 600 }}>Ledger Name</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Account Name</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Account Group</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Transport / Delivery</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Opening Bal.</TableCell>
@@ -524,7 +524,7 @@ const LedgerMaster = () => {
 
       {/* Add / Edit Dialog */}
       <Dialog open={openDialog} onClose={(e, reason) => { if (reason !== 'backdropClick') handleCloseDialog(); }} maxWidth="md" fullWidth>
-        <DialogTitle>{dialogMode === 'add' ? 'Add New Ledger' : 'Edit Ledger'}</DialogTitle>
+        <DialogTitle>{dialogMode === 'add' ? 'Add New Account' : 'Edit Account'}</DialogTitle>
         <DialogContent dividers>
           {dialogError && <Alert severity="error" sx={{ mb: 2 }}>{dialogError}</Alert>}
           
@@ -541,7 +541,7 @@ const LedgerMaster = () => {
             
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e0e0e0', pb: 0.5, mt: 1 }}>General Details</Typography>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Ledger Name" name="LedgerName" value={formData.LedgerName} onChange={handleInputChange} fullWidth size="small" required sx={{ flex: 1 }} />
+              <TextField label="Account Name" name="LedgerName" value={formData.LedgerName} onChange={handleInputChange} fullWidth size="small" required sx={{ flex: 1 }} />
               
               <Box sx={{ display: 'flex', gap: 1, width: '100%', flex: 1 }}>
                 <Autocomplete
@@ -581,12 +581,18 @@ const LedgerMaster = () => {
                 size="small"
                 sx={{ flex: 1 }}
               />
+              <TextField label="Pincode" name="Pincode" value={formData.Pincode || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 0.7 }} inputProps={{ maxLength: 10 }} />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
               <TextField label="Mobile No" name="MobileNo" value={formData.MobileNo || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
               <TextField label="Email" name="Email" value={formData.Email || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
               <TextField label="GSTIN" name="GSTIN" value={formData.GSTIN || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
+              <TextField label="PAN" name="PAN" value={formData.PAN || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} inputProps={{ maxLength: 15, style: { textTransform: 'uppercase' } }} />
+              <TextField label="Udhyam No" name="UdhyamNo" value={formData.UdhyamNo || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} inputProps={{ maxLength: 30 }} />
             </Box>
 
             <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F3B66', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e0e0e0', pb: 0.5, mt: 2 }}>Financial & Banking</Typography>
@@ -623,29 +629,24 @@ const LedgerMaster = () => {
                 sx={{ flex: 1 }}
               />
               <TextField label="Other Brand" name="OtherBrand" value={formData.OtherBrand || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
-              <TextField label="Discount (%)" name="Discount" type="number" value={formData.Discount || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
+              <TextField label="Credit Days" name="PaymentTerm" type="number" value={formData.PaymentTerm || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} inputProps={{ min: 0 }} />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Cash Discount (CD) %" name="CD" type="number" value={formData.CD || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
-              <TextField label="Bill (%)" name="Bill" type="number" value={formData.Bill || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
-              <TextField label="Payment Term" name="PaymentTerm" type="number" value={formData.PaymentTerm || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
-              <TextField label="Transport" name="Transport" value={formData.Transport || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Transport" name="Transport" value={formData.Transport || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
               <TextField 
-                label="Delivery Days" 
+                label="POD Delivery Days" 
                 name="DeliveryDays" 
                 type="number" 
                 inputProps={{ min: 0 }} 
                 value={formData.DeliveryDays || ''} 
                 onChange={handleInputChange} 
-                helperText="Expected days of delivery" 
+                helperText="Expected days of POD delivery" 
                 fullWidth 
                 size="small" 
+                sx={{ flex: 1 }}
               />
-              <TextField label="Remark" name="Remark" value={formData.Remark || ''} onChange={handleInputChange} fullWidth size="small" />
+              <TextField label="Remark" name="Remark" value={formData.Remark || ''} onChange={handleInputChange} fullWidth size="small" sx={{ flex: 1 }} />
             </Box>
 
           </Box>

@@ -259,6 +259,27 @@ function autoHealSQLiteSchema(db, saveToDisk) {
     console.warn('[AutoHeal] EmployeeMaster check:', e.message);
   }
 
+  // 11. Rename OPERATOR to SUPERVISOR in Users and add Pincode, PAN, UdhyamNo to LedgerMaster
+  try {
+    db.exec(`UPDATE "Users" SET "UserRole" = 'SUPERVISOR' WHERE UPPER("UserRole") = 'OPERATOR';`);
+    const lmInfo = db.exec('PRAGMA table_info("LedgerMaster");');
+    const lmCols = (lmInfo.length > 0 && lmInfo[0].values) ? lmInfo[0].values.map(r => r[1]) : [];
+    if (!lmCols.includes('Pincode')) {
+      db.exec('ALTER TABLE "LedgerMaster" ADD COLUMN "Pincode" VARCHAR(10) NULL;');
+      didModify = true;
+    }
+    if (!lmCols.includes('PAN')) {
+      db.exec('ALTER TABLE "LedgerMaster" ADD COLUMN "PAN" VARCHAR(15) NULL;');
+      didModify = true;
+    }
+    if (!lmCols.includes('UdhyamNo')) {
+      db.exec('ALTER TABLE "LedgerMaster" ADD COLUMN "UdhyamNo" VARCHAR(30) NULL;');
+      didModify = true;
+    }
+  } catch (e) {
+    console.warn('[AutoHeal] LedgerMaster/Users check:', e.message);
+  }
+
   if (didModify && typeof saveToDisk === 'function') {
     saveToDisk();
   }
@@ -354,6 +375,26 @@ async function runMssqlMigrations(pool, sqlLib) {
       JOIN EmployeeMaster em ON s.BiometricCode = em.BiometricCode
       WHERE s.EmployeeId IS NULL;
     `);
+
+    // 4. Rename UserRole 'OPERATOR' to 'SUPERVISOR'
+    await pool.request().query(`
+      UPDATE Users SET UserRole = 'SUPERVISOR' WHERE UPPER(UserRole) = 'OPERATOR';
+    `);
+
+    // 5. Ensure Pincode, PAN, UdhyamNo columns exist in LedgerMaster
+    const lmColsRes = await pool.request().query(`
+      SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'LedgerMaster'
+    `);
+    const lmCols = lmColsRes.recordset.map(r => r.COLUMN_NAME);
+    if (!lmCols.includes('Pincode')) {
+      await pool.request().query(`ALTER TABLE LedgerMaster ADD Pincode VARCHAR(10) NULL;`);
+    }
+    if (!lmCols.includes('PAN')) {
+      await pool.request().query(`ALTER TABLE LedgerMaster ADD PAN VARCHAR(15) NULL;`);
+    }
+    if (!lmCols.includes('UdhyamNo')) {
+      await pool.request().query(`ALTER TABLE LedgerMaster ADD UdhyamNo VARCHAR(30) NULL;`);
+    }
 
     console.log('[Migrations] MSSQL EmployeeMaster and Attendance schemas verified successfully.');
   } catch (err) {

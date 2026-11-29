@@ -89,7 +89,7 @@ export const MENU_STRUCTURE = [
     icon: <AccountGroupIcon />,
     children: [
       { title: 'Account Group', path: '/dashboard/account-groups', icon: <AccountGroupIcon /> },
-      { title: 'Account Ledger', path: '/dashboard/ledgers', icon: <PeopleIcon /> },
+      { title: 'Account Name', path: '/dashboard/ledgers', icon: <PeopleIcon /> },
       { title: 'Vouchers', path: '/dashboard/vouchers', icon: <TransactionIcon /> },
       { title: 'Bank Reconciliation', path: '/dashboard/bank-reconciliation', icon: <AccountBalanceIcon /> },
     ]

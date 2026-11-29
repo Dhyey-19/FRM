@@ -302,7 +302,7 @@ const Settings = () => {
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Typography variant="body2" color="text.secondary">Role</Typography>
                         <Chip
-                          label={currentUser.UserRole || currentUser.role || 'OPERATOR'}
+                          label={currentUser.UserRole || currentUser.role || 'SUPERVISOR'}
                           size="small"
                           color={isAdmin ? 'primary' : 'default'}
                           sx={{ fontWeight: 700 }}

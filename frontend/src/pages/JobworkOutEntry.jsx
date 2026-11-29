@@ -333,15 +333,11 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
   };
 
   const calculateRowAmount = (row) => {
-    const unit = row.UNIT ? row.UNIT.trim().toUpperCase() : '';
     const rate = parseFloat(row.RATE) || 0;
-    if (unit === 'KGS' || unit === 'KG') {
-      const netwt = parseFloat(row.NETWT) || 0;
-      return (netwt * rate).toFixed(2);
-    } else {
-      const qty = parseFloat(row.QUANTITY) || 0;
-      return (qty * rate).toFixed(2);
-    }
+    const qty = parseFloat(row.QUANTITY) || 0;
+    const netwt = parseFloat(row.NETWT) || 0;
+    const effectiveQty = qty > 0 ? qty : netwt;
+    return (effectiveQty * rate).toFixed(2);
   };
 
   const calculateEstimatedTotalValue = (rows) => {
@@ -970,15 +966,12 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
             <Table stickyHeader size="small" sx={{ minWidth: 850 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, width: '25%' }}>Item</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>Process</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Gross Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Net Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>10 Pcs Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Qty</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '7%', textAlign: 'center' }}>Unit</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Rate</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Est Amount</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '34%' }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '16%' }}>Process</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '12%' }}>Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '9%', textAlign: 'center' }}>Unit</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '12%' }}>Rate</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '13%' }}>Est Amount</TableCell>
                   <TableCell sx={{ width: '4%' }}></TableCell>
                 </TableRow>
               </TableHead>
@@ -1018,9 +1011,6 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
                       />
                     </TableCell>
                     <TableCell><TextField size="small" placeholder="Process" value={row.PROCESS || ''} onChange={(e) => handleRowChange(index, 'PROCESS', e.target.value)} fullWidth /></TableCell>
-                    <TableCell><TextField type="number" size="small" value={row.GROSSWT} onChange={(e) => handleRowChange(index, 'GROSSWT', e.target.value)} fullWidth /></TableCell>
-                    <TableCell><TextField type="number" size="small" value={row.NETWT} onChange={(e) => handleRowChange(index, 'NETWT', e.target.value)} fullWidth /></TableCell>
-                    <TableCell><TextField type="number" size="small" placeholder="10 Pcs Wt" value={row.TENPCSWT || ''} onChange={(e) => handleRowChange(index, 'TENPCSWT', e.target.value)} fullWidth inputProps={{ step: "any" }} /></TableCell>
                     <TableCell><TextField type="number" size="small" value={row.QUANTITY} onChange={(e) => handleRowChange(index, 'QUANTITY', e.target.value)} fullWidth /></TableCell>
                     <TableCell align="center">
                       <Chip label={row.UNIT || 'PCS'} size="small" sx={{ fontWeight: 600, bgcolor: '#f1f5f9' }} />
@@ -1061,18 +1051,6 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
                     <Typography variant="body2">Total Quantity:</Typography>
                     <Typography variant="body2" fontWeight={600}>
                       {gridRows.reduce((sum, row) => sum + (parseFloat(row.QUANTITY) || 0), 0).toFixed(2)}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Total Gross Weight:</Typography>
-                    <Typography variant="body2" fontWeight={600}>
-                      {gridRows.reduce((sum, row) => sum + (parseFloat(row.GROSSWT) || 0), 0).toFixed(3)}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2">Total Net Weight:</Typography>
-                    <Typography variant="body2" fontWeight={600}>
-                      {gridRows.reduce((sum, row) => sum + (parseFloat(row.NETWT) || 0), 0).toFixed(3)}
                     </Typography>
                   </Box>
                   <Divider sx={{ my: 0.5 }} />
