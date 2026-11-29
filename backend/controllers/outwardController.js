@@ -145,7 +145,7 @@ exports.addOutward = async (req, res) => {
   const { 
     Bill, OUTWARDNO, OUTWARDDATE, LEDGERID, EXPENSE, CDPER, CDAMOUNT, 
     SGST, CGST, IGST, GSTPER, ROUNDOFF, TOTALAMOUNT, REMARK, CREATEDBY, 
-    POID, PONO, CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks, Details 
+    POID, PONO, NETWT, GROSSWT, CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks, Details 
   } = req.body;
 
   if (!OUTWARDNO || !OUTWARDDATE || !LEDGERID || !Details || !Array.isArray(Details) || Details.length === 0) {
@@ -192,6 +192,8 @@ exports.addOutward = async (req, res) => {
         .input('UPDATEDBY', sql.VarChar(40), getSignature(CREATEDBY))
         .input('POID', sql.Numeric(8, 0), resolvedPoId)
         .input('PONO', sql.VarChar(50), resolvedPoNo)
+        .input('NETWT', sql.Numeric(10, 3), parseFloat(NETWT) || 0)
+        .input('GROSSWT', sql.Numeric(10, 3), parseFloat(GROSSWT) || 0)
         .input('CourierCompany', sql.VarChar(100), CourierCompany ? String(CourierCompany).trim() : null)
         .input('AwbNo', sql.VarChar(100), AwbNo ? String(AwbNo).trim() : null)
         .input('TransportMode', sql.VarChar(50), TransportMode ? String(TransportMode).trim() : null)
@@ -200,12 +202,12 @@ exports.addOutward = async (req, res) => {
         .query(`
           INSERT INTO OutwardHeader (
             Bill, OUTWARDNO, OUTWARDDATE, LEDGERID, EXPENSE, CDPER, CDAMOUNT, SGST, CGST, IGST, GSTPER, ROUNDOFF, TOTALAMOUNT, REMARK, CREATEDBY, UPDATEDBY, POID, PONO,
-            CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks
+            NETWT, GROSSWT, CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks
           )
           OUTPUT INSERTED.ID
           VALUES (
             @Bill, @OUTWARDNO, @OUTWARDDATE, @LEDGERID, @EXPENSE, @CDPER, @CDAMOUNT, @SGST, @CGST, @IGST, @GSTPER, @ROUNDOFF, @TOTALAMOUNT, @REMARK, @CREATEDBY, @UPDATEDBY, @POID, @PONO,
-            @CourierCompany, @AwbNo, @TransportMode, @DateOfPod, @PodRemarks
+            @NETWT, @GROSSWT, @CourierCompany, @AwbNo, @TransportMode, @DateOfPod, @PodRemarks
           )
         `);
 
@@ -370,7 +372,7 @@ exports.updateOutward = async (req, res) => {
   const { 
     Bill, OUTWARDNO, OUTWARDDATE, LEDGERID, EXPENSE, CDPER, CDAMOUNT, 
     SGST, CGST, IGST, GSTPER, ROUNDOFF, TOTALAMOUNT, REMARK, UPDATEDBY, 
-    POID, PONO, CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks, Details 
+    POID, PONO, NETWT, GROSSWT, CourierCompany, AwbNo, TransportMode, DateOfPod, PodRemarks, Details 
   } = req.body;
 
   if (!OUTWARDNO || !OUTWARDDATE || !LEDGERID || !Details || !Array.isArray(Details) || Details.length === 0) {
@@ -499,6 +501,8 @@ exports.updateOutward = async (req, res) => {
         .input('UPDATEDBY', sql.VarChar(40), getSignature(UPDATEDBY))
         .input('POID', sql.Numeric(8, 0), resolvedPoId)
         .input('PONO', sql.VarChar(50), resolvedPoNo)
+        .input('NETWT', sql.Numeric(10, 3), parseFloat(NETWT) || 0)
+        .input('GROSSWT', sql.Numeric(10, 3), parseFloat(GROSSWT) || 0)
         .input('CourierCompany', sql.VarChar(100), CourierCompany ? String(CourierCompany).trim() : null)
         .input('AwbNo', sql.VarChar(100), AwbNo ? String(AwbNo).trim() : null)
         .input('TransportMode', sql.VarChar(50), TransportMode ? String(TransportMode).trim() : null)
@@ -509,7 +513,7 @@ exports.updateOutward = async (req, res) => {
           SET Bill = @Bill, OUTWARDNO = @OUTWARDNO, OUTWARDDATE = @OUTWARDDATE, LEDGERID = @LEDGERID, 
               EXPENSE = @EXPENSE, CDPER = @CDPER, CDAMOUNT = @CDAMOUNT, SGST = @SGST, CGST = @CGST, IGST = @IGST, 
               GSTPER = @GSTPER, ROUNDOFF = @ROUNDOFF, TOTALAMOUNT = @TOTALAMOUNT, REMARK = @REMARK, UPDATEDBY = @UPDATEDBY,
-              POID = @POID, PONO = @PONO,
+              POID = @POID, PONO = @PONO, NETWT = @NETWT, GROSSWT = @GROSSWT,
               CourierCompany = @CourierCompany, AwbNo = @AwbNo, TransportMode = @TransportMode,
               DateOfPod = @DateOfPod, PodRemarks = @PodRemarks
           WHERE ID = @ID

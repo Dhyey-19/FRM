@@ -81,6 +81,8 @@ const OutwardEntry = () => {
   const [itemTypeFilter, setItemTypeFilter] = useState('All');
   
   // Dispatch & POD Details State (in Entry modal)
+  const [netWt, setNetWt] = useState('');
+  const [grossWt, setGrossWt] = useState('');
   const [courierCompany, setCourierCompany] = useState('');
   const [awbNo, setAwbNo] = useState('');
   const [transportMode, setTransportMode] = useState('Road');
@@ -505,6 +507,8 @@ const OutwardEntry = () => {
     setRoundOff('');
     setTotalAmount('');
     setRemark('');
+    setNetWt('');
+    setGrossWt('');
     setCourierCompany('');
     setAwbNo('');
     setTransportMode('Road');
@@ -538,6 +542,8 @@ const OutwardEntry = () => {
     setRoundOff(outward.ROUNDOFF || '');
     setTotalAmount(outward.TOTALAMOUNT || '');
     setRemark(outward.REMARK || '');
+    setNetWt(outward.NETWT !== undefined && outward.NETWT !== null && outward.NETWT !== 0 ? String(outward.NETWT) : '');
+    setGrossWt(outward.GROSSWT !== undefined && outward.GROSSWT !== null && outward.GROSSWT !== 0 ? String(outward.GROSSWT) : '');
     setCourierCompany(outward.CourierCompany || '');
     setAwbNo(outward.AwbNo || '');
     setTransportMode(outward.TransportMode || 'Road');
@@ -1168,6 +1174,8 @@ const OutwardEntry = () => {
       UPDATEDBY: username,
       POID: selectedPoId || null,
       PONO: selectedPo ? selectedPo.PONO : null,
+      NETWT: netWt ? parseFloat(netWt) : 0,
+      GROSSWT: grossWt ? parseFloat(grossWt) : 0,
       CourierCompany: courierCompany || null,
       AwbNo: awbNo || null,
       TransportMode: transportMode || null,
@@ -1350,6 +1358,8 @@ const OutwardEntry = () => {
                 <TableCell sx={{ fontWeight: 600 }}>Date</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>SO Reference</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Ledger</TableCell>
+                <TableCell sx={{ fontWeight: 600, textAlign: 'right' }}>Net Wt</TableCell>
+                <TableCell sx={{ fontWeight: 600, textAlign: 'right' }}>Gross Wt</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Total Amount</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Dispatch & POD</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>e-Invoice</TableCell>
@@ -1388,6 +1398,8 @@ const OutwardEntry = () => {
                     )}
                   </TableCell>
                   <TableCell>{row.LedgerName}</TableCell>
+                  <TableCell align="right">{row.NETWT ? Number(row.NETWT).toFixed(3) : '—'}</TableCell>
+                  <TableCell align="right">{row.GROSSWT ? Number(row.GROSSWT).toFixed(3) : '—'}</TableCell>
                   <TableCell>{row.TOTALAMOUNT}</TableCell>
                   <TableCell>
                     {row.DateOfPod ? (
@@ -1874,6 +1886,29 @@ const OutwardEntry = () => {
                   </Box>
 
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', gap: 1.5 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Net Weight (kg)"
+                        placeholder="0.000"
+                        inputProps={{ step: '0.001', min: 0 }}
+                        value={netWt}
+                        onChange={(e) => setNetWt(e.target.value)}
+                      />
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label="Gross Weight (kg)"
+                        placeholder="0.000"
+                        inputProps={{ step: '0.001', min: 0 }}
+                        value={grossWt}
+                        onChange={(e) => setGrossWt(e.target.value)}
+                      />
+                    </Box>
+
                     <TextField
                       fullWidth
                       size="small"
