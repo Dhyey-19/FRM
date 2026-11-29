@@ -28,6 +28,7 @@ const emptyRow = {
   QUANTITY: '',
   UNIT: '',
   RATE: '',
+  GSTPER: '',
   AMOUNT: ''
 };
 
@@ -126,6 +127,7 @@ const InwardEntry = () => {
           const qty = (pend > 0 ? pend : parseFloat(d.QUANTITY)) || 0;
           const rate = parseFloat(d.RATE) || 0;
           const amt = (qty * rate).toFixed(2);
+          const matched = items.find(i => i.ItemCode === d.ITEMCODE && (i.SubCode || '') === (d.SUBCODE || ''));
           return {
             ITEMCODE: d.ITEMCODE || '',
             SUBCODE: d.SUBCODE || '',
@@ -136,6 +138,7 @@ const InwardEntry = () => {
             QUANTITY: String(qty),
             UNIT: d.UNIT || '',
             RATE: String(rate || ''),
+            GSTPER: matched && matched.GSTPer !== undefined && matched.GSTPer !== null ? String(matched.GSTPer) : '',
             AMOUNT: String(amt || '')
           };
         });
@@ -153,6 +156,7 @@ const InwardEntry = () => {
       const qty = (pend > 0 ? pend : parseFloat(d.QUANTITY)) || 0;
       const rate = parseFloat(d.RATE) || 0;
       const amt = (qty * rate).toFixed(2);
+      const matched = items.find(i => i.ItemCode === d.ITEMCODE && (i.SubCode || '') === (d.SUBCODE || ''));
       return {
         ITEMCODE: d.ITEMCODE || '',
         SUBCODE: d.SUBCODE || '',
@@ -163,6 +167,7 @@ const InwardEntry = () => {
         QUANTITY: String(qty),
         UNIT: d.UNIT || '',
         RATE: String(rate || ''),
+        GSTPER: matched && matched.GSTPer !== undefined && matched.GSTPer !== null ? String(matched.GSTPer) : '',
         AMOUNT: String(amt || '')
       };
     });
@@ -252,24 +257,54 @@ const InwardEntry = () => {
     const exp = parseFloat(expense) || 0;
     const taxable = sumAmount + exp;
     
+    const selectedLedger = ledgers.find(l => l.Id === ledgerId);
+    const stateName = selectedLedger && selectedLedger.State ? selectedLedger.State.toUpperCase() : '';
+    const isGujarat = stateName === 'GUJARAT';
+
+    const hasRowGst = gridRows.some(r => r.GSTPER !== '' && r.GSTPER !== null && r.GSTPER !== undefined && parseFloat(r.GSTPER) > 0);
+    const fallbackGst = parseFloat(gstPer) || 0;
+
     let calcSgst = 0;
     let calcCgst = 0;
     let calcIgst = 0;
-    let totalTax = 0;
 
-    if (gstPer && parseFloat(gstPer) > 0) {
-      const selectedLedger = ledgers.find(l => l.Id === ledgerId);
-      const stateName = selectedLedger && selectedLedger.State ? selectedLedger.State.toUpperCase() : '';
-      const gstRate = parseFloat(gstPer);
-      
-      if (stateName === 'GUJARAT') {
-        calcSgst = taxable * ((gstRate / 2) / 100);
-        calcCgst = taxable * ((gstRate / 2) / 100);
-      } else {
-        calcIgst = taxable * (gstRate / 100);
+    if (hasRowGst) {
+      let maxRowGst = 0;
+      gridRows.forEach(row => {
+        const rowAmt = parseFloat(row.AMOUNT) || 0;
+        const rowGst = (row.GSTPER !== '' && row.GSTPER !== null && row.GSTPER !== undefined)
+          ? (parseFloat(row.GSTPER) || 0)
+          : fallbackGst;
+        if (rowGst > maxRowGst) maxRowGst = rowGst;
+        if (rowAmt > 0 && rowGst > 0) {
+          if (isGujarat) {
+            calcSgst += rowAmt * ((rowGst / 2) / 100);
+            calcCgst += rowAmt * ((rowGst / 2) / 100);
+          } else {
+            calcIgst += rowAmt * (rowGst / 100);
+          }
+        }
+      });
+      if (exp > 0) {
+        const expGst = fallbackGst > 0 ? fallbackGst : maxRowGst;
+        if (expGst > 0) {
+          if (isGujarat) {
+            calcSgst += exp * ((expGst / 2) / 100);
+            calcCgst += exp * ((expGst / 2) / 100);
+          } else {
+            calcIgst += exp * (expGst / 100);
+          }
+        }
       }
-      totalTax = calcSgst + calcCgst + calcIgst;
+    } else if (fallbackGst > 0) {
+      if (isGujarat) {
+        calcSgst = taxable * ((fallbackGst / 2) / 100);
+        calcCgst = taxable * ((fallbackGst / 2) / 100);
+      } else {
+        calcIgst = taxable * (fallbackGst / 100);
+      }
     }
+    const totalTax = calcSgst + calcCgst + calcIgst;
 
     setSgst(calcSgst > 0 ? calcSgst.toFixed(2) : '');
     setCgst(calcCgst > 0 ? calcCgst.toFixed(2) : '');
@@ -414,18 +449,22 @@ const InwardEntry = () => {
     setRemark(Inward.REMARK || '');
     
     if (Inward.Details && Inward.Details.length > 0) {
-      setGridRows(Inward.Details.map(d => ({
-        ITEMCODE: d.ITEMCODE || '',
-        SUBCODE: d.SUBCODE || '',
-        PIDETAILID: d.PIDETAILID || null,
-        GROSSWT: d.GROSSWT || '',
-        NETWT: d.NETWT || '',
-        TENPCSWT: d.TENPCSWT !== null && d.TENPCSWT !== undefined ? d.TENPCSWT.toString() : '',
-        QUANTITY: d.QUANTITY || '',
-        UNIT: d.UNIT || '',
-        RATE: d.RATE || '',
-        AMOUNT: d.AMOUNT || ''
-      })));
+      setGridRows(Inward.Details.map(d => {
+        const matched = items.find(i => i.ItemCode === d.ITEMCODE && (i.SubCode || '') === (d.SUBCODE || ''));
+        return {
+          ITEMCODE: d.ITEMCODE || '',
+          SUBCODE: d.SUBCODE || '',
+          PIDETAILID: d.PIDETAILID || null,
+          GROSSWT: d.GROSSWT || '',
+          NETWT: d.NETWT || '',
+          TENPCSWT: d.TENPCSWT !== null && d.TENPCSWT !== undefined ? d.TENPCSWT.toString() : '',
+          QUANTITY: d.QUANTITY || '',
+          UNIT: d.UNIT || '',
+          RATE: d.RATE || '',
+          GSTPER: d.GSTPER !== undefined && d.GSTPER !== null ? String(d.GSTPER) : (matched && matched.GSTPer !== undefined ? String(matched.GSTPer) : ''),
+          AMOUNT: d.AMOUNT || ''
+        };
+      }));
     } else {
       setGridRows([{ ...emptyRow }]);
     }
@@ -479,6 +518,7 @@ const InwardEntry = () => {
     newRows[index].ITEMCODE = item ? item.ItemCode : '';
     newRows[index].SUBCODE = item ? (item.SubCode || '') : '';
     newRows[index].UNIT = item ? item.Unit : '';
+    newRows[index].GSTPER = item && item.GSTPer !== undefined && item.GSTPer !== null ? String(item.GSTPer) : '';
     newRows[index].AMOUNT = calculateRowAmount(newRows[index]);
     setGridRows(newRows);
   };
@@ -820,6 +860,7 @@ const InwardEntry = () => {
         TENPCSWT: r.TENPCSWT ? parseFloat(r.TENPCSWT) : null,
         QUANTITY: parseFloat(r.QUANTITY) || 0,
         RATE: parseFloat(r.RATE) || 0,
+        GSTPER: parseFloat(r.GSTPER) || 0,
         AMOUNT: parseFloat(r.AMOUNT) || 0
       }))
     };
@@ -1217,13 +1258,14 @@ const InwardEntry = () => {
             <Table stickyHeader size="small" sx={{ minWidth: 850 }}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, width: '28%', minWidth: 260 }}>Item</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>Gross Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>Net Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>10 Pcs Wt</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '10%' }}>Qty</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: '8%', textAlign: 'center' }}>Unit</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '25%', minWidth: 260 }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Gross Wt</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Net Wt</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>10 Pcs Wt</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '9%' }}>Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '7%', textAlign: 'center' }}>Unit</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '10%' }}>Rate</TableCell>
+                  <TableCell sx={{ fontWeight: 700, width: '8%' }}>GST (%)</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: '11%' }}>Amount</TableCell>
                   <TableCell sx={{ width: '3%' }}></TableCell>
                 </TableRow>
@@ -1268,6 +1310,7 @@ const InwardEntry = () => {
                         <Chip label={row.UNIT || 'PCS'} size="small" sx={{ fontWeight: 600, bgcolor: '#f1f5f9' }} />
                       </TableCell>
                       <TableCell><TextField type="number" size="small" value={row.RATE} onChange={(e) => handleRowChange(index, 'RATE', e.target.value)} fullWidth /></TableCell>
+                      <TableCell><TextField type="number" size="small" placeholder="0" value={row.GSTPER ?? ''} onChange={(e) => handleRowChange(index, 'GSTPER', e.target.value)} fullWidth inputProps={{ style: { textAlign: 'right' }, min: 0, step: "0.01" }} /></TableCell>
                       <TableCell><TextField type="number" size="small" value={row.AMOUNT} onChange={(e) => handleRowChange(index, 'AMOUNT', e.target.value)} fullWidth InputProps={{ readOnly: true, sx: { bgcolor: '#f0f0f0' } }}/></TableCell>
                       <TableCell align="center">
                         <IconButton color="error" size="small" onClick={() => removeGridRow(index)} disabled={!hasDeletePermission() || gridRows.length === 1}>

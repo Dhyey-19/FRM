@@ -213,9 +213,10 @@ exports.addInward = async (req, res) => {
           .input('UNIT', sql.VarChar(10), d.UNIT || null)
           .input('RATE', sql.Numeric(10,2), d.RATE || 0)
           .input('AMOUNT', sql.Numeric(12,2), d.AMOUNT || 0)
+          .input('GSTPER', sql.Decimal(5,2), d.GSTPER || 0)
           .query(`
-            INSERT INTO InwardDetail (INWARDID, ITEMCODE, SUBCODE, PIDETAILID, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, AMOUNT)
-            VALUES (@INWARDID, @ITEMCODE, @SUBCODE, @PIDETAILID, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @AMOUNT);
+            INSERT INTO InwardDetail (INWARDID, ITEMCODE, SUBCODE, PIDETAILID, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, AMOUNT, GSTPER)
+            VALUES (@INWARDID, @ITEMCODE, @SUBCODE, @PIDETAILID, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @AMOUNT, @GSTPER);
           `);
 
         await new sql.Request(transaction)
@@ -513,9 +514,10 @@ exports.updateInward = async (req, res) => {
           .input('UNIT', sql.VarChar(10), d.UNIT || null)
           .input('RATE', sql.Numeric(10,2), d.RATE || 0)
           .input('AMOUNT', sql.Numeric(12,2), d.AMOUNT || 0)
+          .input('GSTPER', sql.Decimal(5,2), d.GSTPER || 0)
           .query(`
-            INSERT INTO InwardDetail (INWARDID, ITEMCODE, SUBCODE, PIDETAILID, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, AMOUNT)
-            VALUES (@INWARDID, @ITEMCODE, @SUBCODE, @PIDETAILID, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @AMOUNT);
+            INSERT INTO InwardDetail (INWARDID, ITEMCODE, SUBCODE, PIDETAILID, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, AMOUNT, GSTPER)
+            VALUES (@INWARDID, @ITEMCODE, @SUBCODE, @PIDETAILID, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @AMOUNT, @GSTPER);
 
             UPDATE ItemMaster
             SET ClosingStock = ISNULL(ClosingStock, 0) + 

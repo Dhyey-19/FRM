@@ -25,6 +25,7 @@ exports.getItems = async (req, res) => {
         OpeningStock, 
         ClosingStock, 
         HSNCode, 
+        ISNULL(GSTPer, 0) AS GSTPer,
         ISNULL(ReorderLevel, 0) AS ReorderLevel,
         ISNULL(DeadStockType, 'None') AS DeadStockType,
         ISNULL(DeadStockDays, 0) AS DeadStockDays,
@@ -92,6 +93,7 @@ exports.createItem = async (req, res) => {
     OpeningStock, 
     ClosingStock, 
     HSNCode, 
+    GSTPer,
     ReorderLevel,
     DeadStockType = 'None',
     DeadStockDays = 0,
@@ -106,6 +108,7 @@ exports.createItem = async (req, res) => {
   const cleanSubCode = SubCode !== undefined && SubCode !== null ? String(SubCode).trim() : '';
   const validCategory = ['SubContract', 'Inhouse', 'BOP'].includes(Category) ? Category : 'Inhouse';
   const formattedHSN = HSNCode ? String(HSNCode).trim().slice(0, 8).toUpperCase() : null;
+  const numGSTPer = GSTPer !== undefined && GSTPer !== null && GSTPer !== '' ? parseFloat(GSTPer) : 0;
   const numReorderLevel = ReorderLevel !== undefined && ReorderLevel !== null && ReorderLevel !== '' ? parseFloat(ReorderLevel) : 0;
   const validDeadStockType = ['None', 'Auto', 'Manual'].includes(DeadStockType) ? DeadStockType : 'None';
   const numDeadStockDays = DeadStockDays !== undefined && DeadStockDays !== null && DeadStockDays !== '' ? parseInt(DeadStockDays, 10) : 0;
@@ -145,6 +148,7 @@ exports.createItem = async (req, res) => {
       .input('OpeningStock', sql.Numeric(12, 3), OpeningStock || 0)
       .input('ClosingStock', sql.Numeric(12, 3), ClosingStock !== undefined && ClosingStock !== null && ClosingStock !== '' ? ClosingStock : (OpeningStock || 0))
       .input('HSNCode', sql.VarChar(8), formattedHSN)
+      .input('GSTPer', sql.Decimal(5, 2), numGSTPer)
       .input('ReorderLevel', sql.Numeric(12, 3), numReorderLevel)
       .input('DeadStockType', sql.VarChar(20), validDeadStockType)
       .input('DeadStockDays', sql.Int, numDeadStockDays)
@@ -152,12 +156,12 @@ exports.createItem = async (req, res) => {
       .query(`
         INSERT INTO ItemMaster (
           ItemCode, SubCode, ItemName, ItemType, Category, ItemCategory, WarehouseNo, Location, 
-          Series, StdWeight, Unit, MRP, Costing, OpeningStock, ClosingStock, HSNCode, ReorderLevel,
+          Series, StdWeight, Unit, MRP, Costing, OpeningStock, ClosingStock, HSNCode, GSTPer, ReorderLevel,
           DeadStockType, DeadStockDays, IsDeadStock
         )
         VALUES (
           @ItemCode, @SubCode, @ItemName, @ItemType, @Category, @ItemCategory, @WarehouseNo, @Location,
-          @Series, @StdWeight, @Unit, @MRP, @Costing, @OpeningStock, @ClosingStock, @HSNCode, @ReorderLevel,
+          @Series, @StdWeight, @Unit, @MRP, @Costing, @OpeningStock, @ClosingStock, @HSNCode, @GSTPer, @ReorderLevel,
           @DeadStockType, @DeadStockDays, @IsDeadStock
         )
       `);
@@ -191,6 +195,7 @@ exports.updateItem = async (req, res) => {
     OpeningStock, 
     ClosingStock, 
     HSNCode, 
+    GSTPer,
     ReorderLevel,
     DeadStockType,
     DeadStockDays,
@@ -209,6 +214,7 @@ exports.updateItem = async (req, res) => {
 
   const validCategory = ['SubContract', 'Inhouse', 'BOP'].includes(Category) ? Category : 'Inhouse';
   const formattedHSN = HSNCode ? String(HSNCode).trim().slice(0, 8).toUpperCase() : null;
+  const numGSTPer = GSTPer !== undefined && GSTPer !== null && GSTPer !== '' ? parseFloat(GSTPer) : 0;
   const numReorderLevel = ReorderLevel !== undefined && ReorderLevel !== null && ReorderLevel !== '' ? parseFloat(ReorderLevel) : 0;
   const validDeadStockType = ['None', 'Auto', 'Manual'].includes(DeadStockType) ? DeadStockType : (DeadStockType === undefined ? null : 'None');
   const numDeadStockDays = DeadStockDays !== undefined && DeadStockDays !== null && DeadStockDays !== '' ? parseInt(DeadStockDays, 10) : (DeadStockDays === undefined ? null : 0);
@@ -252,6 +258,7 @@ exports.updateItem = async (req, res) => {
       .input('OpeningStock', sql.Numeric(12, 3), OpeningStock || 0)
       .input('ClosingStock', sql.Numeric(12, 3), ClosingStock !== undefined && ClosingStock !== null && ClosingStock !== '' ? ClosingStock : (OpeningStock || 0))
       .input('HSNCode', sql.VarChar(8), formattedHSN)
+      .input('GSTPer', sql.Decimal(5, 2), numGSTPer)
       .input('ReorderLevel', sql.Numeric(12, 3), numReorderLevel)
       .input('DeadStockType', sql.VarChar(20), validDeadStockType)
       .input('DeadStockDays', sql.Int, numDeadStockDays)
@@ -274,6 +281,7 @@ exports.updateItem = async (req, res) => {
             OpeningStock = @OpeningStock,
             ClosingStock = @ClosingStock,
             HSNCode = @HSNCode,
+            GSTPer = @GSTPer,
             ReorderLevel = @ReorderLevel,
             DeadStockType = COALESCE(@DeadStockType, DeadStockType),
             DeadStockDays = COALESCE(@DeadStockDays, DeadStockDays),
@@ -378,6 +386,8 @@ exports.bulkCreateItems = async (req, res) => {
         request.parameters = {}; // Clear parameters
 
         const formattedHSN = item.HSNCode ? String(item.HSNCode).trim().slice(0, 8).toUpperCase() : null;
+        const rawGst = item.GSTPer !== undefined ? item.GSTPer : (item['GST %'] !== undefined ? item['GST %'] : item['GST (%)']);
+        const numGSTPer = rawGst !== undefined && rawGst !== null && rawGst !== '' ? parseFloat(rawGst) || 0 : 0;
         const numReorderLevel = item.ReorderLevel !== undefined && item.ReorderLevel !== null && item.ReorderLevel !== '' ? parseFloat(item.ReorderLevel) : 0;
         const validDeadStockType = ['None', 'Auto', 'Manual'].includes(item.DeadStockType) ? item.DeadStockType : 'None';
         const numDeadStockDays = item.DeadStockDays !== undefined && item.DeadStockDays !== null && item.DeadStockDays !== '' ? parseInt(item.DeadStockDays, 10) : 0;
@@ -402,6 +412,7 @@ exports.bulkCreateItems = async (req, res) => {
             .input('UpdOpeningStock', sql.Numeric(12, 3), OpeningStock || 0)
             .input('UpdClosingStock', sql.Numeric(12, 3), ClosingStock !== undefined && ClosingStock !== null && ClosingStock !== '' ? ClosingStock : (OpeningStock || 0))
             .input('UpdHSNCode', sql.VarChar(8), formattedHSN)
+            .input('UpdGSTPer', sql.Decimal(5, 2), numGSTPer)
             .input('UpdReorderLevel', sql.Numeric(12, 3), numReorderLevel)
             .input('UpdDeadStockType', sql.VarChar(20), validDeadStockType)
             .input('UpdDeadStockDays', sql.Int, numDeadStockDays)
@@ -422,6 +433,7 @@ exports.bulkCreateItems = async (req, res) => {
                   OpeningStock = @UpdOpeningStock, 
                   ClosingStock = @UpdClosingStock,
                   HSNCode = @UpdHSNCode, 
+                  GSTPer = @UpdGSTPer,
                   ReorderLevel = @UpdReorderLevel,
                   DeadStockType = @UpdDeadStockType,
                   DeadStockDays = @UpdDeadStockDays,
@@ -449,6 +461,7 @@ exports.bulkCreateItems = async (req, res) => {
             .input('InsOpeningStock', sql.Numeric(12, 3), OpeningStock || 0)
             .input('InsClosingStock', sql.Numeric(12, 3), ClosingStock !== undefined && ClosingStock !== null && ClosingStock !== '' ? ClosingStock : (OpeningStock || 0))
             .input('InsHSNCode', sql.VarChar(8), formattedHSN)
+            .input('InsGSTPer', sql.Decimal(5, 2), numGSTPer)
             .input('InsReorderLevel', sql.Numeric(12, 3), numReorderLevel)
             .input('InsDeadStockType', sql.VarChar(20), validDeadStockType)
             .input('InsDeadStockDays', sql.Int, numDeadStockDays)
@@ -456,12 +469,12 @@ exports.bulkCreateItems = async (req, res) => {
             .query(`
               INSERT INTO ItemMaster (
                 ItemCode, SubCode, ItemName, ItemType, Category, ItemCategory, WarehouseNo, Location,
-                Series, StdWeight, Unit, MRP, Costing, OpeningStock, ClosingStock, HSNCode, ReorderLevel,
+                Series, StdWeight, Unit, MRP, Costing, OpeningStock, ClosingStock, HSNCode, GSTPer, ReorderLevel,
                 DeadStockType, DeadStockDays, IsDeadStock
               )
               VALUES (
                 @InsItemCode, @InsSubCode, @InsItemName, @InsItemType, @InsCategory, @InsItemCategory, @InsWarehouseNo, @InsLocation,
-                @InsSeries, @InsStdWeight, @InsUnit, @InsMRP, @InsCosting, @InsOpeningStock, @InsClosingStock, @InsHSNCode, @InsReorderLevel,
+                @InsSeries, @InsStdWeight, @InsUnit, @InsMRP, @InsCosting, @InsOpeningStock, @InsClosingStock, @InsHSNCode, @InsGSTPer, @InsReorderLevel,
                 @InsDeadStockType, @InsDeadStockDays, @InsIsDeadStock
               )
             `);

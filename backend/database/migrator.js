@@ -276,6 +276,26 @@ function autoHealSQLiteSchema(db, saveToDisk) {
       db.exec('ALTER TABLE "LedgerMaster" ADD COLUMN "UdhyamNo" VARCHAR(30) NULL;');
       didModify = true;
     }
+
+    // 12. Ensure GSTPer column exists in ItemMaster, InwardDetail, OutwardDetail
+    const imColsGst = db.exec('PRAGMA table_info("ItemMaster");');
+    const imGstList = (imColsGst.length > 0 && imColsGst[0].values) ? imColsGst[0].values.map(r => r[1]) : [];
+    if (!imGstList.includes('GSTPer')) {
+      db.exec('ALTER TABLE "ItemMaster" ADD COLUMN "GSTPer" DECIMAL(5, 2) DEFAULT 0;');
+      didModify = true;
+    }
+    const inwColsGst = db.exec('PRAGMA table_info("InwardDetail");');
+    const inwGstList = (inwColsGst.length > 0 && inwColsGst[0].values) ? inwColsGst[0].values.map(r => r[1]) : [];
+    if (!inwGstList.includes('GSTPER')) {
+      db.exec('ALTER TABLE "InwardDetail" ADD COLUMN "GSTPER" DECIMAL(5, 2) DEFAULT 0;');
+      didModify = true;
+    }
+    const outColsGst = db.exec('PRAGMA table_info("OutwardDetail");');
+    const outGstList = (outColsGst.length > 0 && outColsGst[0].values) ? outColsGst[0].values.map(r => r[1]) : [];
+    if (!outGstList.includes('GSTPER')) {
+      db.exec('ALTER TABLE "OutwardDetail" ADD COLUMN "GSTPER" DECIMAL(5, 2) DEFAULT 0;');
+      didModify = true;
+    }
   } catch (e) {
     console.warn('[AutoHeal] LedgerMaster/Users check:', e.message);
   }
@@ -395,6 +415,16 @@ async function runMssqlMigrations(pool, sqlLib) {
     if (!lmCols.includes('UdhyamNo')) {
       await pool.request().query(`ALTER TABLE LedgerMaster ADD UdhyamNo VARCHAR(30) NULL;`);
     }
+
+    // 6. Ensure GSTPer column exists in ItemMaster, InwardDetail, OutwardDetail
+    await pool.request().query(`
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('ItemMaster') AND name = 'GSTPer')
+        ALTER TABLE ItemMaster ADD GSTPer DECIMAL(5, 2) DEFAULT 0;
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('InwardDetail') AND name = 'GSTPER')
+        ALTER TABLE InwardDetail ADD GSTPER DECIMAL(5, 2) DEFAULT 0;
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OutwardDetail') AND name = 'GSTPER')
+        ALTER TABLE OutwardDetail ADD GSTPER DECIMAL(5, 2) DEFAULT 0;
+    `);
 
     console.log('[Migrations] MSSQL EmployeeMaster and Attendance schemas verified successfully.');
   } catch (err) {

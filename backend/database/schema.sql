@@ -379,6 +379,7 @@ CREATE TABLE "ItemMaster" (
     "OpeningStock" DECIMAL(12, 3),
     "ClosingStock" DECIMAL(12, 3),
     "HSNCode" VARCHAR(8),
+    "GSTPer" DECIMAL(5, 2) DEFAULT 0,
     "ReorderLevel" DECIMAL(12, 3) DEFAULT 0, "DeadStockType" VARCHAR(20) DEFAULT 'None', "DeadStockDays" INTEGER DEFAULT 0, "IsDeadStock" INTEGER DEFAULT 0, ItemCategory VARCHAR(100),
     PRIMARY KEY ("ItemCode", "SubCode")
 );

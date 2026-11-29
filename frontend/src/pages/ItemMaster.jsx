@@ -134,6 +134,7 @@ const ItemMaster = () => {
     OpeningStock: '',
     ClosingStock: '',
     HSNCode: '',
+    GSTPer: '',
     ReorderLevel: '',
     DeadStockType: 'None',
     DeadStockDays: '',
@@ -313,6 +314,7 @@ const ItemMaster = () => {
         OpeningStock: item.OpeningStock || '',
         ClosingStock: item.ClosingStock || '',
         HSNCode: item.HSNCode || '',
+        GSTPer: item.GSTPer !== undefined && item.GSTPer !== null ? item.GSTPer : '',
         ReorderLevel: item.ReorderLevel != null ? item.ReorderLevel : '',
         DeadStockType: item.DeadStockType || 'None',
         DeadStockDays: item.DeadStockDays != null && item.DeadStockDays > 0 ? item.DeadStockDays : '',
@@ -414,6 +416,7 @@ const ItemMaster = () => {
         OpeningStock: formData.OpeningStock ? parseFloat(formData.OpeningStock) : null,
         ClosingStock: formData.ClosingStock ? parseFloat(formData.ClosingStock) : null,
         HSNCode: formData.HSNCode ? formData.HSNCode.trim().slice(0, 8).toUpperCase() : null,
+        GSTPer: formData.GSTPer !== '' && formData.GSTPer !== null && formData.GSTPer !== undefined ? parseFloat(formData.GSTPer) : 0,
         ReorderLevel: formData.ReorderLevel !== '' && formData.ReorderLevel != null ? parseFloat(formData.ReorderLevel) : 0,
         DeadStockType: formData.DeadStockType || 'None',
         DeadStockDays: formData.DeadStockType === 'Auto' && formData.DeadStockDays ? parseInt(formData.DeadStockDays, 10) : 0,
@@ -546,6 +549,7 @@ const ItemMaster = () => {
       OpeningStock: Number(item.OpeningStock) || 0,
       ClosingStock: Number(item.ClosingStock) || 0,
       HSNCode: item.HSNCode || '',
+      GSTPer: Number(item.GSTPer) || 0,
       ReorderLevel: Number(item.ReorderLevel) || 0,
       DeadStockType: item.DeadStockType || 'None',
       DeadStockDays: Number(item.DeadStockDays) || 0,
@@ -846,6 +850,15 @@ const ItemMaster = () => {
                     Closing Stock
                   </TableSortLabel>
                 </TableCell>
+                <TableCell sx={{ fontWeight: 600, color: '#0F3B66' }}>
+                  <TableSortLabel
+                    active={sortConfig.key === 'GSTPer'}
+                    direction={sortConfig.key === 'GSTPer' ? sortConfig.direction : 'asc'}
+                    onClick={() => handleSort('GSTPer')}
+                  >
+                    GST %
+                  </TableSortLabel>
+                </TableCell>
                 <TableCell align="center" sx={{ fontWeight: 600, color: '#0F3B66', width: 140 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -908,6 +921,14 @@ const ItemMaster = () => {
                             />
                           )}
                         </Box>
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={`${Number(row.GSTPer) || 0}%`}
+                          size="small"
+                          variant="outlined"
+                          sx={{ height: 20, fontSize: '0.72rem', fontWeight: 700, color: '#0F3B66', borderColor: '#cbd5e1' }}
+                        />
                       </TableCell>
                       <TableCell align="center">
                         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 0.5, flexWrap: 'nowrap' }}>
@@ -1156,7 +1177,7 @@ const ItemMaster = () => {
               <TextField label="Closing Stock" name="ClosingStock" type="number" value={formData.ClosingStock} onChange={handleInputChange} fullWidth size="small" />
             </Box>
 
-            {/* HSN Code & Reorder Level */}
+            {/* HSN Code, GST % & Reorder Level */}
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2 }}>
               <TextField 
                 label="HSN Code" 
@@ -1167,6 +1188,18 @@ const ItemMaster = () => {
                 helperText="8 characters max"
                 fullWidth 
                 size="small" 
+              />
+              <TextField
+                label="GST (%)"
+                name="GSTPer"
+                type="number"
+                inputProps={{ step: "0.01", min: 0, max: 100 }}
+                value={formData.GSTPer}
+                onChange={handleInputChange}
+                placeholder="e.g. 5, 12, 18"
+                helperText="Tax rate (e.g. 0, 5, 12, 18, 28)"
+                fullWidth
+                size="small"
               />
               <TextField 
                 label="Reorder Level" 
@@ -1374,6 +1407,10 @@ const ItemMaster = () => {
                   <Box>
                     <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block' }}>HSN Code</Typography>
                     <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#0F3B66' }}>{selectedViewItem.HSNCode || '—'}</Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 600, display: 'block' }}>GST Rate</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#0F3B66' }}>{Number(selectedViewItem.GSTPer) || 0}%</Typography>
                   </Box>
                 </Box>
               </Paper>

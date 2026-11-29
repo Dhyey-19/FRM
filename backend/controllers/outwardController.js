@@ -250,15 +250,16 @@ exports.addOutward = async (req, res) => {
           .input('RATE', sql.Numeric(10,2), d.RATE || 0)
           .input('DISCOUNT', sql.Numeric(5,2), d.DISCOUNT || 0)
           .input('AMOUNT', sql.Numeric(12,2), d.AMOUNT || 0)
+          .input('GSTPER', sql.Decimal(5,2), d.GSTPER || 0)
           .input('PODETAILID', sql.Numeric(8, 0), poDetailId)
           .query(`
-            INSERT INTO OutwardDetail (OUTWARDID, ITEMCODE, SUBCODE, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, DISCOUNT, AMOUNT, PODETAILID)
-            VALUES (@OUTWARDID, @ITEMCODE, @SUBCODE, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @DISCOUNT, @AMOUNT, @PODETAILID);
+            INSERT INTO OutwardDetail (OUTWARDID, ITEMCODE, SUBCODE, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, DISCOUNT, AMOUNT, GSTPER, PODETAILID)
+            VALUES (@OUTWARDID, @ITEMCODE, @SUBCODE, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @DISCOUNT, @AMOUNT, @GSTPER, @PODETAILID);
 
             UPDATE ItemMaster
             SET ClosingStock = ISNULL(ClosingStock, 0) - 
               CASE 
-                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @NETWT
+                WHEN UPPER(Unit) IN ('KG', 'KGS') AND @NETWT > 0 THEN @NETWT
                 ELSE @QUANTITY
               END
             WHERE ItemCode = @ITEMCODE AND ISNULL(SubCode, '') = @SUBCODE;
@@ -553,15 +554,16 @@ exports.updateOutward = async (req, res) => {
           .input('RATE', sql.Numeric(10,2), d.RATE || 0)
           .input('DISCOUNT', sql.Numeric(5,2), d.DISCOUNT || 0)
           .input('AMOUNT', sql.Numeric(12,2), d.AMOUNT || 0)
+          .input('GSTPER', sql.Decimal(5,2), d.GSTPER || 0)
           .input('PODETAILID', sql.Numeric(8, 0), poDetailId)
           .query(`
-            INSERT INTO OutwardDetail (OUTWARDID, ITEMCODE, SUBCODE, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, DISCOUNT, AMOUNT, PODETAILID)
-            VALUES (@OUTWARDID, @ITEMCODE, @SUBCODE, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @DISCOUNT, @AMOUNT, @PODETAILID);
+            INSERT INTO OutwardDetail (OUTWARDID, ITEMCODE, SUBCODE, GROSSWT, NETWT, TENPCSWT, QUANTITY, UNIT, RATE, DISCOUNT, AMOUNT, GSTPER, PODETAILID)
+            VALUES (@OUTWARDID, @ITEMCODE, @SUBCODE, @GROSSWT, @NETWT, @TENPCSWT, @QUANTITY, @UNIT, @RATE, @DISCOUNT, @AMOUNT, @GSTPER, @PODETAILID);
 
             UPDATE ItemMaster
             SET ClosingStock = ISNULL(ClosingStock, 0) - 
               CASE 
-                WHEN UPPER(Unit) IN ('KG', 'KGS') THEN @NETWT
+                WHEN UPPER(Unit) IN ('KG', 'KGS') AND @NETWT > 0 THEN @NETWT
                 ELSE @QUANTITY
               END
             WHERE ItemCode = @ITEMCODE AND ISNULL(SubCode, '') = @SUBCODE;
