@@ -13,7 +13,7 @@ import {
   Input as InputIcon, Visibility as ViewIcon, Close as CloseIcon, AddCircle as AddCircleIcon,
   Description as DescriptionIcon, Print as PrintIcon, ReceiptLong, Receipt, MoneyOff,
   QrCode2 as QrCodeIcon, ElectricBolt as BoltIcon, LocalShipping as ShippingIcon,
-  AssignmentTurnedIn as PodIcon, Warning as WarningIcon
+  AssignmentTurnedIn as PodIcon, Warning as WarningIcon, ListAlt as PackingListIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
@@ -1131,6 +1131,192 @@ const OutwardEntry = () => {
     await generatePDF(row, ledgerObj, false);
   };
 
+  const handlePrintPackingList = (row) => {
+    const ledgerObj = ledgers.find(l => l.Id === row.LEDGERID) || { LedgerName: row.LedgerName };
+    const doc = new jsPDF();
+    const companyName = companyProfile ? companyProfile.CompanyName : 'FRM Enterprise';
+
+    // Header
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 59, 102);
+    doc.text(companyName, 14, 20);
+
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(80);
+    let currentHeaderY = 25;
+
+    if (companyProfile) {
+      const addr = [companyProfile.Address1, companyProfile.Address2].filter(Boolean).join(', ');
+      const cityDetails = [companyProfile.City, companyProfile.StateName, companyProfile.Pincode].filter(Boolean).join(', ');
+      if (addr) {
+        doc.text(addr, 14, currentHeaderY);
+        currentHeaderY += 4;
+      }
+      if (cityDetails) {
+        doc.text(cityDetails, 14, currentHeaderY);
+        currentHeaderY += 4;
+      }
+      const taxDetails = [];
+      if (companyProfile.GSTIN) taxDetails.push(`GSTIN: ${companyProfile.GSTIN}`);
+      if (companyProfile.MobileNo) taxDetails.push(`Phone: ${companyProfile.MobileNo}`);
+      if (taxDetails.length > 0) {
+        doc.text(taxDetails.join(' | '), 14, currentHeaderY);
+        currentHeaderY += 4;
+      }
+    }
+
+    // Document Title
+    doc.setFontSize(15);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 59, 102);
+    doc.text('PACKING LIST', 196, 20, { align: 'right' });
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(50);
+    doc.text(`Invoice No: ${row.OUTWARDNO}`, 196, 26, { align: 'right' });
+    const formattedDate = row.OUTWARDDATE ? new Date(row.OUTWARDDATE).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
+    doc.text(`Date: ${formattedDate}`, 196, 30, { align: 'right' });
+    let rightY = 34;
+    if (row.PONO) {
+      doc.text(`SO / PO Ref: ${row.PONO}`, 196, rightY, { align: 'right' });
+      rightY += 4;
+    }
+    if (row.CourierCompany || row.AwbNo) {
+      const parts = [row.CourierCompany, row.AwbNo ? `AWB: ${row.AwbNo}` : ''].filter(Boolean);
+      doc.text(`Dispatch: ${parts.join(' - ')}`, 196, rightY, { align: 'right' });
+      rightY += 4;
+    }
+    if (row.TransportMode) {
+      doc.text(`Transport Mode: ${row.TransportMode}`, 196, rightY, { align: 'right' });
+      rightY += 4;
+    }
+
+    const dividerY = Math.max(currentHeaderY + 3, rightY + 2);
+    doc.setDrawColor(15, 59, 102);
+    doc.setLineWidth(0.5);
+    doc.line(14, dividerY, 196, dividerY);
+
+    // Consignee / Ship To
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 59, 102);
+    doc.text('CONSIGNEE / SHIP TO', 14, dividerY + 7);
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(0);
+    doc.text(ledgerObj.LedgerName || row.LedgerName || 'Customer', 14, dividerY + 12);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(80);
+    let currentY = dividerY + 16;
+    if (ledgerObj.Address) {
+      doc.text(ledgerObj.Address, 14, currentY);
+      currentY += 4;
+    }
+    const location = [ledgerObj.City, ledgerObj.State, ledgerObj.Pincode].filter(Boolean).join(', ');
+    if (location) {
+      doc.text(location, 14, currentY);
+      currentY += 4;
+    }
+    if (ledgerObj.GSTIN) {
+      doc.text(`GSTIN: ${ledgerObj.GSTIN}`, 14, currentY);
+      currentY += 4;
+    }
+    if (ledgerObj.MobileNo) {
+      doc.text(`Mobile: ${ledgerObj.MobileNo}`, 14, currentY);
+      currentY += 4;
+    }
+
+    // Shipment Weight Summary Box on the right side
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(130, dividerY + 4, 66, 22, 1.5, 1.5, 'FD');
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 59, 102);
+    doc.text('SHIPMENT WEIGHT SUMMARY', 134, dividerY + 9);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40);
+    doc.text(`Net Weight:`, 134, dividerY + 15);
+    doc.setFont('helvetica', 'bold');
+    doc.text(row.NETWT ? `${Number(row.NETWT).toFixed(3)} kg` : '-', 192, dividerY + 15, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gross Weight:`, 134, dividerY + 21);
+    doc.setFont('helvetica', 'bold');
+    doc.text(row.GROSSWT ? `${Number(row.GROSSWT).toFixed(3)} kg` : '-', 192, dividerY + 21, { align: 'right' });
+
+    const tableStartY = Math.max(currentY + 6, dividerY + 32);
+
+    const detailsSource = row.Details || [];
+    const tableColumn = ['Sr.', 'Item Code', 'Item Description', 'HSN / SAC', 'Qty', 'Unit'];
+    const tableRows = detailsSource.map((d, index) => {
+      const matched = items.find(item => item.ItemCode === d.ITEMCODE && (item.SubCode || '') === (d.SUBCODE || ''));
+      const itemName = d.ItemName || matched?.ItemName || '-';
+      const itemCodeDisplay = d.SUBCODE ? `${d.ITEMCODE} / ${d.SUBCODE}` : d.ITEMCODE;
+      const hsnCode = d.HSNCode || matched?.HSNCode || '-';
+      return [
+        index + 1,
+        itemCodeDisplay,
+        itemName,
+        hsnCode,
+        Number(d.QUANTITY || 0).toFixed(2),
+        d.UNIT || '-'
+      ];
+    });
+
+    autoTable(doc, {
+      head: [tableColumn],
+      body: tableRows,
+      startY: tableStartY,
+      theme: 'grid',
+      headStyles: { fillColor: [15, 59, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
+      styles: { fontSize: 8.5, cellPadding: 2 },
+      columnStyles: {
+        0: { width: 12, halign: 'center' },
+        1: { width: 32 },
+        3: { width: 24, halign: 'center' },
+        4: { width: 22, halign: 'right', fontStyle: 'bold' },
+        5: { width: 18, halign: 'center' }
+      }
+    });
+
+    const finalY = doc.lastAutoTable.finalY + 8;
+    const totalQty = detailsSource.reduce((sum, d) => sum + (parseFloat(d.QUANTITY) || 0), 0);
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 59, 102);
+    doc.text(`Total Packed Quantity: ${totalQty.toFixed(2)}`, 14, finalY);
+
+    let noteY = finalY + 6;
+    if (row.REMARK || row.PodRemarks) {
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(70);
+      doc.text(`Remarks: ${row.REMARK || row.PodRemarks}`, 14, noteY);
+      noteY += 8;
+    }
+
+    const signY = Math.max(noteY + 14, doc.internal.pageSize.height - 30);
+    doc.setDrawColor(180);
+    doc.line(14, signY, 68, signY);
+    doc.line(142, signY, 196, signY);
+    doc.setFontSize(8.5);
+    doc.setTextColor(80);
+    doc.text('Receiver Signature', 41, signY + 5, { align: 'center' });
+    doc.text(`For ${companyName}`, 169, signY + 5, { align: 'center' });
+
+    const blobUrl = URL.createObjectURL(doc.output('blob'));
+    setPreviewTitle(`Packing List - ${row.OUTWARDNO}`);
+    setPreviewUrl(blobUrl);
+    setPreviewOpen(true);
+  };
+
   const handleSave = async (printAfterSave = false) => {
     if (!outwardNo || !ledgerId) {
       return;
@@ -1478,6 +1664,9 @@ const OutwardEntry = () => {
                     )}
                     <IconButton color="secondary" size="small" onClick={() => handlePrint(row)} title="Print Invoice">
                       <PrintIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton color="success" size="small" onClick={() => handlePrintPackingList(row)} title="Generate Packing List">
+                      <PackingListIcon fontSize="small" />
                     </IconButton>
                     <IconButton color="primary" size="small" onClick={() => handleEditOutward(row)} disabled={!hasEditPermission()} title="Edit">
                       <EditIcon fontSize="small" />
