@@ -98,7 +98,8 @@ const ItemTypeMaster = () => {
       
       const payload = { 
         ItemType: formData.ItemType.trim().toUpperCase(),
-        Description: (formData.Description || '').trim()
+        Description: (formData.Description || '').trim(),
+        IsSystem: Boolean(formData.IsSystem)
       };
 
       const response = await fetch(url, {
