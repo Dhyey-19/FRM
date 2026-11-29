@@ -12,8 +12,9 @@ exports.getAccountGroups = async (req, res) => {
 };
 
 exports.addAccountGroup = async (req, res) => {
-  const { GroupName } = req.body;
+  const { GroupName, IsSystem } = req.body;
   if (!GroupName) return res.status(400).json({ message: 'Group Name is required' });
+  const isSysVal = IsSystem ? 1 : 0;
 
   try {
     const pool = await connectDB();
@@ -29,7 +30,8 @@ exports.addAccountGroup = async (req, res) => {
 
     await pool.request()
       .input('GroupName', sql.VarChar(30), GroupName)
-      .query('INSERT INTO AccountGroup (GroupName) VALUES (@GroupName)');
+      .input('IsSystem', sql.Bit, isSysVal)
+      .query('INSERT INTO AccountGroup (GroupName, IsSystem) VALUES (@GroupName, @IsSystem)');
       
     res.status(201).json({ message: 'Account Group added successfully' });
   } catch (error) {
@@ -40,7 +42,7 @@ exports.addAccountGroup = async (req, res) => {
 
 exports.updateAccountGroup = async (req, res) => {
   const { id } = req.params;
-  const { GroupName } = req.body;
+  const { GroupName, IsSystem } = req.body;
   if (!GroupName) return res.status(400).json({ message: 'Group Name is required' });
 
   try {
@@ -48,20 +50,20 @@ exports.updateAccountGroup = async (req, res) => {
     
     const checkSys = await pool.request()
       .input('Id', sql.Int, parseInt(id))
-      .query('SELECT IsSystem FROM AccountGroup WHERE Id = @Id');
+      .query('SELECT GroupName, IsSystem FROM AccountGroup WHERE Id = @Id');
       
     if (checkSys.recordset.length === 0) {
       return res.status(404).json({ message: 'Account Group not found' });
     }
     
-    if (checkSys.recordset[0].IsSystem === true || checkSys.recordset[0].IsSystem === 1) {
-      return res.status(403).json({ message: 'System Account Groups cannot be edited' });
-    }
+    const currentIsSys = checkSys.recordset[0].IsSystem === true || checkSys.recordset[0].IsSystem === 1;
+    const nextIsSys = IsSystem !== undefined ? (IsSystem ? 1 : 0) : (currentIsSys ? 1 : 0);
 
     await pool.request()
       .input('Id', sql.Int, parseInt(id))
       .input('GroupName', sql.VarChar(30), GroupName)
-      .query('UPDATE AccountGroup SET GroupName = @GroupName WHERE Id = @Id');
+      .input('IsSystem', sql.Bit, nextIsSys)
+      .query('UPDATE AccountGroup SET GroupName = @GroupName, IsSystem = @IsSystem WHERE Id = @Id');
       
     res.status(200).json({ message: 'Account Group updated successfully' });
   } catch (error) {

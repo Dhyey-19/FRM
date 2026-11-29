@@ -15,13 +15,14 @@ exports.getDepartments = async (req, res) => {
 
 // POST /api/departments
 exports.createDepartment = async (req, res) => {
-  const { DeptName, Costing } = req.body;
+  const { DeptName, Costing, IsSystem } = req.body;
 
   if (!DeptName) {
     return res.status(400).json({ message: 'DeptName is required' });
   }
 
   const numCosting = parseFloat(Costing) || 0;
+  const isSysVal = IsSystem ? 1 : 0;
 
   try {
     const pool = await connectDB();
@@ -38,7 +39,8 @@ exports.createDepartment = async (req, res) => {
     const result = await pool.request()
       .input('DeptName', sql.VarChar(20), DeptName)
       .input('Costing', sql.Numeric(15, 2), numCosting)
-      .query(`INSERT INTO DepartmentMaster (DeptName, Costing) VALUES (@DeptName, @Costing)`);
+      .input('IsSystem', sql.Bit, isSysVal)
+      .query(`INSERT INTO DepartmentMaster (DeptName, Costing, IsSystem) VALUES (@DeptName, @Costing, @IsSystem)`);
 
     res.status(201).json({ message: 'Department created successfully' });
   } catch (error) {
@@ -50,7 +52,7 @@ exports.createDepartment = async (req, res) => {
 // PUT /api/departments/:id
 exports.updateDepartment = async (req, res) => {
   const { id } = req.params;
-  const { DeptName, Costing } = req.body;
+  const { DeptName, Costing, IsSystem } = req.body;
 
   if (!DeptName) {
     return res.status(400).json({ message: 'DeptName is required' });
@@ -69,9 +71,8 @@ exports.updateDepartment = async (req, res) => {
       return res.status(404).json({ message: 'Department not found' });
     }
     
-    if (checkSys.recordset[0].IsSystem === true || checkSys.recordset[0].IsSystem === 1) {
-      return res.status(403).json({ message: 'System departments cannot be edited' });
-    }
+    const currentIsSys = checkSys.recordset[0].IsSystem === true || checkSys.recordset[0].IsSystem === 1;
+    const nextIsSys = IsSystem !== undefined ? (IsSystem ? 1 : 0) : (currentIsSys ? 1 : 0);
 
     const checkDept = await pool.request()
       .input('DeptName', sql.VarChar(20), DeptName)
@@ -86,9 +87,10 @@ exports.updateDepartment = async (req, res) => {
       .input('DeptID', sql.Int, id)
       .input('DeptName', sql.VarChar(20), DeptName)
       .input('Costing', sql.Numeric(15, 2), numCosting)
+      .input('IsSystem', sql.Bit, nextIsSys)
       .query(`
         UPDATE DepartmentMaster 
-        SET DeptName = @DeptName, Costing = @Costing
+        SET DeptName = @DeptName, Costing = @Costing, IsSystem = @IsSystem
         WHERE DeptID = @DeptID
       `);
 

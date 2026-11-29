@@ -3,7 +3,8 @@ import { hasAddPermission, hasEditPermission, hasDeletePermission } from '../uti
 import { 
   Box, Typography, Paper, Toolbar, Button, TextField, InputAdornment,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert
+  IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert,
+  Chip, Checkbox, FormControlLabel
 } from '@mui/material';
 import { 
   Add as AddIcon, Search as SearchIcon, Edit as EditIcon, Delete as DeleteIcon,
@@ -27,7 +28,7 @@ const AccountGroupMaster = () => {
   
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
-  const [formData, setFormData] = useState({ GroupName: '' });
+  const [formData, setFormData] = useState({ GroupName: '', IsSystem: false });
 
   const fetchGroups = async () => {
     try {
@@ -59,10 +60,10 @@ const AccountGroupMaster = () => {
     setDialogError('');
     if (mode === 'edit' && group) {
       setEditId(group.Id);
-      setFormData({ GroupName: group.GroupName });
+      setFormData({ GroupName: group.GroupName, IsSystem: group.IsSystem === true || group.IsSystem === 1 });
     } else {
       setEditId(null);
-      setFormData({ GroupName: '' });
+      setFormData({ GroupName: '', IsSystem: false });
     }
     setOpenDialog(true);
   };
@@ -243,22 +244,32 @@ const AccountGroupMaster = () => {
               <TableRow>
                 <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>Group Name</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, width: 140 }}>Classification</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 600 }}>Edit</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 600 }}>Delete</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {sortedGroups.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row) => (
+              {sortedGroups.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row) => {
+                const isSystem = row.IsSystem === true || row.IsSystem === 1;
+                return (
                 <TableRow hover tabIndex={-1} key={row.Id}>
                   <TableCell sx={{ fontWeight: 500 }}>{row.Id}</TableCell>
                   <TableCell>{row.GroupName}</TableCell>
+                  <TableCell align="center">
+                    {isSystem ? (
+                      <Chip label="System Default" size="small" color="primary" variant="filled" sx={{ fontWeight: 700, fontSize: '0.7rem', height: 22 }} />
+                    ) : (
+                      <Chip label="Custom" size="small" variant="outlined" sx={{ fontWeight: 500, fontSize: '0.7rem', height: 22, color: '#64748b' }} />
+                    )}
+                  </TableCell>
                   <TableCell align="center">
                     <IconButton 
                       color="primary" 
                       size="small" 
                       onClick={() => handleOpenDialog('edit', row)}
-                      disabled={!hasEditPermission() || row.IsSystem === true || row.IsSystem === 1}
-                      title={(row.IsSystem === true || row.IsSystem === 1) ? "System Account Groups cannot be edited" : "Edit Account Group"}
+                      disabled={!hasEditPermission()}
+                      title="Edit Account Group"
                     >
                       <EditIcon fontSize="small" />
                     </IconButton>
@@ -268,17 +279,18 @@ const AccountGroupMaster = () => {
                       color="error" 
                       size="small" 
                       onClick={() => openDeleteConfirm(row.Id)}
-                      disabled={!hasDeletePermission() || row.IsSystem === true || row.IsSystem === 1}
-                      title={(row.IsSystem === true || row.IsSystem === 1) ? "System Account Groups cannot be deleted" : "Delete Account Group"}
+                      disabled={!hasDeletePermission() || isSystem}
+                      title={isSystem ? "System Account Groups cannot be deleted" : "Delete Account Group"}
                     >
                       <DeleteIcon fontSize="small" />
                     </IconButton>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
               {filteredGroups.length === 0 && !loading && (
                 <TableRow>
-                  <TableCell colSpan={4} align="center" sx={{ py: 3 }}>No account groups found.</TableCell>
+                  <TableCell colSpan={5} align="center" sx={{ py: 3 }}>No account groups found.</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -305,8 +317,18 @@ const AccountGroupMaster = () => {
             <TextField 
               label="Group Name" 
               value={formData.GroupName} 
-              onChange={(e) => setFormData({ GroupName: e.target.value })} 
+              onChange={(e) => setFormData(prev => ({ ...prev, GroupName: e.target.value }))} 
               fullWidth size="small" 
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(formData.IsSystem)}
+                  onChange={(e) => setFormData(prev => ({ ...prev, IsSystem: e.target.checked }))}
+                  color="primary"
+                />
+              }
+              label="Set as System Default"
             />
           </Box>
         </DialogContent>

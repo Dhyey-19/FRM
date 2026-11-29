@@ -24,11 +24,12 @@ exports.getItemTypes = async (req, res) => {
 };
 
 exports.createItemType = async (req, res) => {
-  const { ItemType, Description } = req.body;
+  const { ItemType, Description, IsSystem } = req.body;
   if (!ItemType) return res.status(400).json({ message: 'ItemType is required' });
 
   const cleanCode = ItemType.trim().toUpperCase();
   const cleanDesc = (Description || '').trim();
+  const isSysVal = IsSystem ? 1 : 0;
 
   try {
     const pool = await connectDB();
@@ -41,7 +42,8 @@ exports.createItemType = async (req, res) => {
     await pool.request()
       .input('ItemType', sql.VarChar(15), cleanCode)
       .input('Description', sql.NVarChar(100), cleanDesc || null)
-      .query('INSERT INTO ItemTypeMaster (ItemType, Description, IsSystem) VALUES (@ItemType, @Description, 0)');
+      .input('IsSystem', sql.Bit, isSysVal)
+      .query('INSERT INTO ItemTypeMaster (ItemType, Description, IsSystem) VALUES (@ItemType, @Description, @IsSystem)');
       
     res.status(201).json({ message: 'Item Type created successfully' });
   } catch (error) {
@@ -52,7 +54,7 @@ exports.createItemType = async (req, res) => {
 
 exports.updateItemType = async (req, res) => {
   const { id } = req.params; // Old ItemType
-  const { ItemType, Description } = req.body; // New ItemType & Description
+  const { ItemType, Description, IsSystem } = req.body; // New ItemType, Description & IsSystem
 
   if (!ItemType) return res.status(400).json({ message: 'ItemType is required' });
 
@@ -71,6 +73,7 @@ exports.updateItemType = async (req, res) => {
     }
     
     const isSystem = checkSys.recordset[0].IsSystem === true || checkSys.recordset[0].IsSystem === 1;
+    const nextIsSys = IsSystem !== undefined ? (IsSystem ? 1 : 0) : (isSystem ? 1 : 0);
     if (isSystem && cleanCode !== id) {
       return res.status(403).json({ message: 'System Item Type codes (FG, RM, SF, BOP) cannot be changed' });
     }
@@ -86,9 +89,10 @@ exports.updateItemType = async (req, res) => {
       .input('OldItemType', sql.VarChar(15), id)
       .input('NewItemType', sql.VarChar(15), cleanCode)
       .input('Description', sql.NVarChar(100), cleanDesc || null)
+      .input('IsSystem', sql.Bit, nextIsSys)
       .query(`
         UPDATE ItemTypeMaster 
-        SET ItemType = @NewItemType, Description = @Description 
+        SET ItemType = @NewItemType, Description = @Description, IsSystem = @IsSystem
         WHERE ItemType = @OldItemType;
       `);
 

@@ -3,7 +3,8 @@ import { hasAddPermission, hasEditPermission, hasDeletePermission } from '../uti
 import { 
   Box, Typography, Paper, Toolbar, Button, TextField, InputAdornment,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert, Chip
+  IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert, Chip,
+  Checkbox, FormControlLabel
 } from '@mui/material';
 import { 
   Add as AddIcon, Search as SearchIcon, Edit as EditIcon, Delete as DeleteIcon, Category as CategoryIcon,
@@ -30,7 +31,7 @@ const ItemTypeMaster = () => {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
 
-  const [formData, setFormData] = useState({ ItemType: '', Description: '' });
+  const [formData, setFormData] = useState({ ItemType: '', Description: '', IsSystem: false });
 
   const fetchItemTypes = async () => {
     try {
@@ -67,10 +68,10 @@ const ItemTypeMaster = () => {
     setDialogError('');
     if (mode === 'edit' && type) {
       setSelectedItemType(type.ItemType);
-      setFormData({ ItemType: type.ItemType, Description: type.Description || '' });
+      setFormData({ ItemType: type.ItemType, Description: type.Description || '', IsSystem: type.IsSystem === true || type.IsSystem === 1 });
     } else {
       setSelectedItemType(null);
-      setFormData({ ItemType: '', Description: '' });
+      setFormData({ ItemType: '', Description: '', IsSystem: false });
     }
     setOpenDialog(true);
   };
@@ -78,7 +79,7 @@ const ItemTypeMaster = () => {
   const handleCloseDialog = () => {
     setOpenDialog(false);
     setSelectedItemType(null);
-    setFormData({ ItemType: '', Description: '' });
+    setFormData({ ItemType: '', Description: '', IsSystem: false });
     setDialogError('');
   };
 
@@ -326,8 +327,8 @@ const ItemTypeMaster = () => {
                           color="primary" 
                           size="small" 
                           onClick={() => handleOpenDialog('edit', row)}
-                          disabled={!hasEditPermission() || isSystem}
-                          title={isSystem ? "System Item Types (FG, RM, SF, BOP) cannot be edited" : "Edit Item Type"}
+                          disabled={!hasEditPermission()}
+                          title="Edit Item Type"
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>
@@ -393,6 +394,16 @@ const ItemTypeMaster = () => {
               fullWidth 
               size="small" 
               helperText="Full descriptive name of this item type"
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(formData.IsSystem)}
+                  onChange={(e) => setFormData(prev => ({ ...prev, IsSystem: e.target.checked }))}
+                  color="primary"
+                />
+              }
+              label="Set as System Default"
             />
           </Box>
         </DialogContent>

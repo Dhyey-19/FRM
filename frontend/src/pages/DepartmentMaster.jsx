@@ -21,7 +21,10 @@ import {
   DialogContent,
   DialogActions,
   DialogContentText,
-  Alert
+  Alert,
+  Chip,
+  Checkbox,
+  FormControlLabel
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -101,10 +104,11 @@ const DepartmentMaster = () => {
       setSelectedDeptId(dept.DeptID);
       setFormData({
         DeptName: dept.DeptName,
-        Costing: dept.Costing != null && dept.Costing !== '' ? dept.Costing : ''
+        Costing: dept.Costing != null && dept.Costing !== '' ? dept.Costing : '',
+        IsSystem: dept.IsSystem === true || dept.IsSystem === 1
       });
     } else {
-      setFormData({ DeptName: '', Costing: '' });
+      setFormData({ DeptName: '', Costing: '', IsSystem: false });
     }
     setOpenDialog(true);
   };
@@ -127,7 +131,8 @@ const DepartmentMaster = () => {
       
       const payload = {
         DeptName: formData.DeptName,
-        Costing: parseFloat(formData.Costing) || 0
+        Costing: parseFloat(formData.Costing) || 0,
+        IsSystem: Boolean(formData.IsSystem)
       };
 
       const response = await fetch(url, {
@@ -308,6 +313,7 @@ const DepartmentMaster = () => {
               <TableRow>
                 <TableCell sx={{ fontWeight: 600 }}>Department Name</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 600, width: 160 }}>Costing (₹)</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 600, width: 140 }}>Classification</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 600, width: 100 }}>Edit</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 600, width: 100 }}>Delete</TableCell>
               </TableRow>
@@ -316,6 +322,7 @@ const DepartmentMaster = () => {
               {filteredDepartments
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                 .map((row) => {
+                  const isSystem = row.IsSystem === true || row.IsSystem === 1;
                   return (
                     <TableRow hover tabIndex={-1} key={row.DeptID}>
                       <TableCell sx={{ fontWeight: 500 }}>{row.DeptName}</TableCell>
@@ -323,12 +330,19 @@ const DepartmentMaster = () => {
                         ₹{Number(row.Costing || 0).toFixed(2)}
                       </TableCell>
                       <TableCell align="center">
+                        {isSystem ? (
+                          <Chip label="System Default" size="small" color="primary" variant="filled" sx={{ fontWeight: 700, fontSize: '0.7rem', height: 22 }} />
+                        ) : (
+                          <Chip label="Custom" size="small" variant="outlined" sx={{ fontWeight: 500, fontSize: '0.7rem', height: 22, color: '#64748b' }} />
+                        )}
+                      </TableCell>
+                      <TableCell align="center">
                         <IconButton 
                           color="primary" 
                           size="small" 
                           onClick={() => handleOpenDialog('edit', row)}
-                          disabled={!hasEditPermission() || row.IsSystem === true || row.IsSystem === 1}
-                          title={(row.IsSystem === true || row.IsSystem === 1) ? "System departments cannot be edited" : "Edit Department"}
+                          disabled={!hasEditPermission()}
+                          title="Edit Department"
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>
@@ -338,8 +352,8 @@ const DepartmentMaster = () => {
                           color="error" 
                           size="small" 
                           onClick={() => openDeleteConfirm(row.DeptID)}
-                          disabled={!hasDeletePermission() || row.IsSystem === true || row.IsSystem === 1}
-                          title={(row.IsSystem === true || row.IsSystem === 1) ? "System departments cannot be deleted" : "Delete Department"}
+                          disabled={!hasDeletePermission() || isSystem}
+                          title={isSystem ? "System departments cannot be deleted" : "Delete Department"}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -349,7 +363,7 @@ const DepartmentMaster = () => {
                 })}
               {filteredDepartments.length === 0 && !loading && (
                 <TableRow>
-                  <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
+                  <TableCell colSpan={5} align="center" sx={{ py: 3 }}>
                     No departments found.
                   </TableCell>
                 </TableRow>
@@ -378,6 +392,16 @@ const DepartmentMaster = () => {
           <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
             <TextField label="Department Name" name="DeptName" value={formData.DeptName} onChange={handleInputChange} fullWidth size="small" required />
             <TextField label="Costing (₹)" name="Costing" type="number" inputProps={{ step: "0.01" }} value={formData.Costing} onChange={handleInputChange} fullWidth size="small" helperText="Department costing per unit (Pcs / Kg) for stock valuation" />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(formData.IsSystem)}
+                  onChange={(e) => setFormData(prev => ({ ...prev, IsSystem: e.target.checked }))}
+                  color="primary"
+                />
+              }
+              label="Set as System Default"
+            />
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
