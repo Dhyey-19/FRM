@@ -13,10 +13,11 @@ import {
   Visibility as ViewIcon, Close as CloseIcon, Print as PrintIcon,
   ReceiptLong as PIIcon, CheckCircle as CheckCircleIcon, HourglassEmpty as HourglassIcon,
   Refresh as RefreshIcon, Inventory as StockIcon, DoneAll as DoneAllIcon,
-  LocalShipping as ShippingIcon
+  LocalShipping as ShippingIcon, PersonAdd as PersonAddIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
+import QuickAddLedgerModal from '../components/common/QuickAddLedgerModal';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -100,6 +101,24 @@ const PerformaInvoice = () => {
       console.error('Error fetching performa invoices:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [quickAddLedgerOpen, setQuickAddLedgerOpen] = useState(false);
+
+  const handleQuickAddLedgerSuccess = async (newLedgerName) => {
+    await fetchLedgers();
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const created = data.find(l => (l.LedgerName || '').trim().toLowerCase() === newLedgerName.trim().toLowerCase());
+          if (created) setLedgerId(created.Id);
+        }
+      }
+    } catch (err) {
+      console.error('Error selecting newly created ledger:', err);
     }
   };
 
@@ -906,9 +925,10 @@ const PerformaInvoice = () => {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 12, md: 5 }}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
                   getOptionLabel={(option) => {
                     if (!option) return '';
                     return typeof option === 'string' ? option : (option.LedgerName || '');
@@ -953,8 +973,19 @@ const PerformaInvoice = () => {
                   fullWidth
                   autoHighlight
                   openOnFocus
-                  sx={{ minWidth: 260, width: '100%' }}
+                  sx={{ minWidth: 210, flex: 1 }}
                 />
+                <Tooltip title="Add New Account Name">
+                  <IconButton
+                    color="primary"
+                    size="small"
+                    onClick={() => setQuickAddLedgerOpen(true)}
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
@@ -1314,6 +1345,13 @@ const PerformaInvoice = () => {
         }}
         pdfUrl={previewUrl}
         title="Purchase Order Document"
+      />
+
+      <QuickAddLedgerModal
+        open={quickAddLedgerOpen}
+        onClose={() => setQuickAddLedgerOpen(false)}
+        onSuccess={handleQuickAddLedgerSuccess}
+        defaultGroupHint="Creditor"
       />
     </Box>
   );

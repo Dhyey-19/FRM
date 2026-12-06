@@ -2071,7 +2071,7 @@ const PurchaseOrder = () => {
         open={quickAddLedgerOpen}
         onClose={() => setQuickAddLedgerOpen(false)}
         onSuccess={handleQuickAddLedgerSuccess}
-        defaultGroupHint={mode === 'sales' ? 'Debtor' : 'Creditor'}
+        defaultGroupHint={poFulfillmentModalOpen ? 'Creditor' : 'Debtor'}
       />
     </Box>
   );
