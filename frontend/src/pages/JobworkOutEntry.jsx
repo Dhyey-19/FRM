@@ -5,7 +5,7 @@ import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination,
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert,
   Autocomplete, Grid, Divider, Checkbox, FormControlLabel, Chip, ToggleButtonGroup, ToggleButton,
-  FormControl, Select, MenuItem
+  FormControl, Select, MenuItem, Tooltip
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -17,10 +17,12 @@ import {
   Print as PrintIcon,
   ReceiptLong,
   Receipt,
-  MoneyOff
+  MoneyOff,
+  PersonAdd as PersonAddIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
+import QuickAddLedgerModal from '../components/common/QuickAddLedgerModal';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -95,6 +97,24 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
       console.error('Error fetching jobwork outs:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [quickAddLedgerOpen, setQuickAddLedgerOpen] = useState(false);
+
+  const handleQuickAddLedgerSuccess = async (newLedgerName) => {
+    await fetchLedgers();
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const created = data.find(l => (l.LedgerName || '').trim().toLowerCase() === newLedgerName.trim().toLowerCase());
+          if (created) setLedgerId(created.Id);
+        }
+      }
+    } catch (err) {
+      console.error('Error selecting newly created ledger:', err);
     }
   };
 
@@ -905,32 +925,44 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
                 />
               </Grid>
               <Grid item xs={12} sm={6} md={4}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
-                  getOptionLabel={(option) => {
-                    if (!option) return '';
-                    return typeof option === 'string' ? option : (option.LedgerName || '');
-                  }}
-                  isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
-                  value={ledgers.find(l => l.Id === ledgerId) || null}
-                  onChange={(e, newValue) => setLedgerId(newValue ? newValue.Id : null)}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Ledger / Party"
-                      placeholder="Select Ledger / Party"
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
+                    getOptionLabel={(option) => {
+                      if (!option) return '';
+                      return typeof option === 'string' ? option : (option.LedgerName || '');
+                    }}
+                    isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
+                    value={ledgers.find(l => l.Id === ledgerId) || null}
+                    onChange={(e, newValue) => setLedgerId(newValue ? newValue.Id : null)}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label="Ledger / Party"
+                        placeholder="Select Ledger / Party"
+                        size="small"
+                        required
+                        fullWidth
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    )}
+                    fullWidth
+                    autoHighlight
+                    openOnFocus
+                    sx={{ minWidth: 210, flex: 1 }}
+                  />
+                  <Tooltip title="Add New Account Name">
+                    <IconButton
+                      color="primary"
                       size="small"
-                      required
-                      fullWidth
-                      InputLabelProps={{ shrink: true }}
-                    />
-                  )}
-                  fullWidth
-                  autoHighlight
-                  openOnFocus
-                  sx={{ minWidth: 260, width: '100%' }}
-                />
+                      onClick={() => setQuickAddLedgerOpen(true)}
+                      sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                    >
+                      <PersonAddIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
               </Grid>
             </Grid>
           </Paper>
@@ -1086,6 +1118,13 @@ const JobworkOutEntry = ({ hideTitle = false, title = 'Sub-Contract OUT' }) => {
         onClose={() => setPreviewOpen(false)} 
         pdfUrl={previewUrl} 
         title="Document Preview" 
+      />
+
+      <QuickAddLedgerModal
+        open={quickAddLedgerOpen}
+        onClose={() => setQuickAddLedgerOpen(false)}
+        onSuccess={handleQuickAddLedgerSuccess}
+        defaultGroupHint="Creditor"
       />
     </Box>
   );

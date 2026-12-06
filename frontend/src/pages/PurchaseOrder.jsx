@@ -14,10 +14,11 @@ import {
   Visibility as ViewIcon, Close as CloseIcon, Print as PrintIcon,
   Assignment as OrderIcon, CheckCircle as CheckCircleIcon, HourglassEmpty as HourglassIcon,
   LocalShipping as ShippingIcon, Refresh as RefreshIcon, FlashOn as FlashOnIcon,
-  ReceiptLong as PIIcon, DoneAll as DoneAllIcon
+  ReceiptLong as PIIcon, DoneAll as DoneAllIcon, PersonAdd as PersonAddIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
+import QuickAddLedgerModal from '../components/common/QuickAddLedgerModal';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -52,6 +53,7 @@ const PurchaseOrder = () => {
 
   // Dialog States
   const [openDialog, setOpenDialog] = useState(false);
+  const [quickAddLedgerOpen, setQuickAddLedgerOpen] = useState(false);
   const [dialogError, setDialogError] = useState('');
   const [editingId, setEditingId] = useState(null);
 
@@ -119,6 +121,28 @@ const PurchaseOrder = () => {
       console.error('Error fetching purchase orders:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleQuickAddLedgerSuccess = async (newLedgerName) => {
+    await fetchLedgers();
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const created = data.find(l => (l.LedgerName || '').trim().toLowerCase() === newLedgerName.trim().toLowerCase());
+          if (created) {
+            if (poFulfillmentModalOpen) {
+              setPoFulfillmentVendorId(created.Id);
+            } else {
+              setLedgerId(created.Id);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error selecting newly created ledger:', err);
     }
   };
 
@@ -1200,9 +1224,10 @@ const PurchaseOrder = () => {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 12, md: 5 }}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
                   getOptionLabel={(option) => {
                     if (!option) return '';
                     return typeof option === 'string' ? option : (option.LedgerName || '');
@@ -1247,8 +1272,19 @@ const PurchaseOrder = () => {
                   fullWidth
                   autoHighlight
                   openOnFocus
-                  sx={{ minWidth: 260, width: '100%' }}
+                  sx={{ minWidth: 220, flex: 1 }}
                 />
+                <Tooltip title="Add New Account Name">
+                  <IconButton
+                    color="primary"
+                    size="small"
+                    onClick={() => setQuickAddLedgerOpen(true)}
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField
@@ -1736,10 +1772,11 @@ const PurchaseOrder = () => {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
-                  getOptionLabel={(option) => option?.LedgerName || ''}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
+                    getOptionLabel={(option) => option?.LedgerName || ''}
                   isOptionEqualToValue={(option, val) => !val || option?.Id === val?.Id}
                   value={ledgers.find(l => l.Id === poFulfillmentVendorId) || null}
                   onChange={(e, val) => setPoFulfillmentVendorId(val ? val.Id : null)}
@@ -1752,8 +1789,19 @@ const PurchaseOrder = () => {
                       sx: { minWidth: 350, width: 'max-content', maxWidth: 650, boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }
                     }
                   }}
-                  sx={{ minWidth: 260, width: '100%' }}
+                  sx={{ minWidth: 220, flex: 1 }}
                 />
+                <Tooltip title="Add New Account Name">
+                  <IconButton
+                    color="primary"
+                    size="small"
+                    onClick={() => setQuickAddLedgerOpen(true)}
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
@@ -2018,6 +2066,13 @@ const PurchaseOrder = () => {
           </Box>
         </DialogActions>
       </Dialog>
+
+      <QuickAddLedgerModal
+        open={quickAddLedgerOpen}
+        onClose={() => setQuickAddLedgerOpen(false)}
+        onSuccess={handleQuickAddLedgerSuccess}
+        defaultGroupHint={mode === 'sales' ? 'Debtor' : 'Creditor'}
+      />
     </Box>
   );
 };

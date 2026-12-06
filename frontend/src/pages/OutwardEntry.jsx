@@ -13,11 +13,13 @@ import {
   Input as InputIcon, Visibility as ViewIcon, Close as CloseIcon, AddCircle as AddCircleIcon,
   Description as DescriptionIcon, Print as PrintIcon, ReceiptLong, Receipt, MoneyOff,
   QrCode2 as QrCodeIcon, ElectricBolt as BoltIcon, LocalShipping as ShippingIcon,
-  AssignmentTurnedIn as PodIcon, Warning as WarningIcon, ListAlt as PackingListIcon
+  AssignmentTurnedIn as PodIcon, Warning as WarningIcon, ListAlt as PackingListIcon,
+  PersonAdd as PersonAddIcon
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
 import EInvoiceModal from '../components/common/EInvoiceModal';
+import QuickAddLedgerModal from '../components/common/QuickAddLedgerModal';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -364,6 +366,24 @@ const OutwardEntry = () => {
       console.error('Error fetching outwards:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [quickAddLedgerOpen, setQuickAddLedgerOpen] = useState(false);
+
+  const handleQuickAddLedgerSuccess = async (newLedgerName) => {
+    await fetchLedgers();
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const created = data.find(l => (l.LedgerName || '').trim().toLowerCase() === newLedgerName.trim().toLowerCase());
+          if (created) handleLedgerChange(null, created);
+        }
+      }
+    } catch (err) {
+      console.error('Error selecting newly created ledger:', err);
     }
   };
 
@@ -1952,9 +1972,10 @@ const OutwardEntry = () => {
                 <TextField fullWidth label="Date" type="date" size="small" value={outwardDate} onChange={(e) => setOutwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
                   getOptionLabel={(option) => {
                     if (!option) return '';
                     return typeof option === 'string' ? option : (option.LedgerName || '');
@@ -1998,8 +2019,19 @@ const OutwardEntry = () => {
                   fullWidth
                   autoHighlight
                   openOnFocus
-                  sx={{ minWidth: 260, width: '100%' }}
+                  sx={{ minWidth: 210, flex: 1 }}
                 />
+                <Tooltip title="Add New Account Name">
+                  <IconButton
+                    color="primary"
+                    size="small"
+                    onClick={() => setQuickAddLedgerOpen(true)}
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
@@ -2782,6 +2814,13 @@ const OutwardEntry = () => {
         onClose={() => setEinvoiceModalOpen(false)}
         invoice={selectedEinvoiceRow}
         onInvoiceUpdated={handleInvoiceUpdated}
+      />
+
+      <QuickAddLedgerModal
+        open={quickAddLedgerOpen}
+        onClose={() => setQuickAddLedgerOpen(false)}
+        onSuccess={handleQuickAddLedgerSuccess}
+        defaultGroupHint="Debtor"
       />
     </Box>
   );

@@ -6,15 +6,16 @@ import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination,
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions, Alert,
   Autocomplete, Grid, Divider, Checkbox, FormControlLabel, TableSortLabel, Chip,
-  ToggleButtonGroup, ToggleButton, FormControl, Select, MenuItem
+  ToggleButtonGroup, ToggleButton, FormControl, Select, MenuItem, Tooltip
 } from '@mui/material';
 import { 
   Add as AddIcon, Search as SearchIcon, Edit as EditIcon, Delete as DeleteIcon, 
   Input as InputIcon, Visibility as ViewIcon, Close as CloseIcon, Description as DescriptionIcon, 
-  Print as PrintIcon, ReceiptLong, Receipt, MoneyOff 
+  Print as PrintIcon, ReceiptLong, Receipt, MoneyOff, PersonAdd as PersonAddIcon 
 } from '@mui/icons-material';
 import DeleteConfirmModal from '../components/common/DeleteConfirmModal';
 import PdfPreviewModal from '../components/common/PdfPreviewModal';
+import QuickAddLedgerModal from '../components/common/QuickAddLedgerModal';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -186,6 +187,24 @@ const InwardEntry = () => {
       console.error('Error fetching Inwards:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [quickAddLedgerOpen, setQuickAddLedgerOpen] = useState(false);
+
+  const handleQuickAddLedgerSuccess = async (newLedgerName) => {
+    await fetchLedgers();
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/ledgers`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const created = data.find(l => (l.LedgerName || '').trim().toLowerCase() === newLedgerName.trim().toLowerCase());
+          if (created) handleLedgerChange(created.Id);
+        }
+      }
+    } catch (err) {
+      console.error('Error selecting newly created ledger:', err);
     }
   };
 
@@ -1116,9 +1135,10 @@ const InwardEntry = () => {
                 <TextField fullWidth label="Date" type="date" size="small" value={InwardDate} onChange={(e) => setInwardDate(e.target.value)} InputLabelProps={{ shrink: true }} required />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                <Autocomplete
-                  size="small"
-                  options={ledgers}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Autocomplete
+                    size="small"
+                    options={ledgers}
                   getOptionLabel={(option) => {
                     if (!option) return '';
                     return typeof option === 'string' ? option : (option.LedgerName || '');
@@ -1162,8 +1182,19 @@ const InwardEntry = () => {
                   fullWidth
                   autoHighlight
                   openOnFocus
-                  sx={{ minWidth: 260, width: '100%' }}
+                  sx={{ minWidth: 210, flex: 1 }}
                 />
+                <Tooltip title="Add New Account Name">
+                  <IconButton
+                    color="primary"
+                    size="small"
+                    onClick={() => setQuickAddLedgerOpen(true)}
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, height: 40, width: 40, flexShrink: 0 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <Autocomplete
@@ -1393,8 +1424,12 @@ const InwardEntry = () => {
 
       <PdfPreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} pdfUrl={previewUrl} title="Document Preview" />
 
-
-
+      <QuickAddLedgerModal
+        open={quickAddLedgerOpen}
+        onClose={() => setQuickAddLedgerOpen(false)}
+        onSuccess={handleQuickAddLedgerSuccess}
+        defaultGroupHint="Creditor"
+      />
     </Box>
   );
 };
