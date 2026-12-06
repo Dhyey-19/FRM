@@ -41,8 +41,8 @@ const BOMMaster = () => {
         if (response.ok && Array.isArray(data)) {
           setItems(data);
 
-          // Filter items where ItemType = FG or BOP (or Finished Good / Finished / Bought Out Part) or Category = BOP
-          const fgAndBopItems = data.filter(item => {
+          // Filter items for BOM: FG, BOP, UG (Unfinished / Semi-Finished), and RM (Raw Material)
+          const bomSelectableItems = data.filter(item => {
             if (!item) return false;
             const type = (item.ItemType || '').trim().toUpperCase();
             const cat = (item.Category || '').trim().toUpperCase();
@@ -62,13 +62,30 @@ const BOMMaster = () => {
               cat === 'BOP'
             );
 
-            return isFG || isBOP;
+            const isUG = (
+              type === 'UG' ||
+              type === 'SF' ||
+              type.includes('UNFINISH') ||
+              type.includes('SEMI') ||
+              cat === 'UG'
+            );
+
+            const isRM = (
+              type === 'RM' ||
+              type === 'RAW' ||
+              type === 'RAW MATERIAL' ||
+              type === 'RAW MATERIALS' ||
+              type.includes('RAW') ||
+              cat === 'RM'
+            );
+
+            return isFG || isBOP || isUG || isRM;
           });
 
           // Always ensure finishedGoods and rawMaterials have options (fallback to data if none match)
-          const validFgAndBop = fgAndBopItems.length > 0 ? fgAndBopItems : data;
-          setFinishedGoods(validFgAndBop);
-          setRawMaterials(validFgAndBop);
+          const validBomItems = bomSelectableItems.length > 0 ? bomSelectableItems : data;
+          setFinishedGoods(validBomItems);
+          setRawMaterials(validBomItems);
         }
       } catch (error) {
         console.error('Error fetching items:', error);
