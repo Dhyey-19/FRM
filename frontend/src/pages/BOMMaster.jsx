@@ -39,53 +39,11 @@ const BOMMaster = () => {
         const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/items`);
         const data = await response.json();
         if (response.ok && Array.isArray(data)) {
-          setItems(data);
-
-          // Filter items for BOM: FG, BOP, UG (Unfinished / Semi-Finished), and RM (Raw Material)
-          const bomSelectableItems = data.filter(item => {
-            if (!item) return false;
-            const type = (item.ItemType || '').trim().toUpperCase();
-            const cat = (item.Category || '').trim().toUpperCase();
-
-            const isFG = (
-              type === 'FG' ||
-              type === 'FINISHED' ||
-              type === 'FINISHED GOOD' ||
-              type === 'FINISHED GOODS' ||
-              type.includes('FINISH')
-            );
-
-            const isBOP = (
-              type === 'BOP' ||
-              type.includes('BOP') ||
-              type.includes('BOUGHT OUT') ||
-              cat === 'BOP'
-            );
-
-            const isUG = (
-              type === 'UG' ||
-              type === 'SF' ||
-              type.includes('UNFINISH') ||
-              type.includes('SEMI') ||
-              cat === 'UG'
-            );
-
-            const isRM = (
-              type === 'RM' ||
-              type === 'RAW' ||
-              type === 'RAW MATERIAL' ||
-              type === 'RAW MATERIALS' ||
-              type.includes('RAW') ||
-              cat === 'RM'
-            );
-
-            return isFG || isBOP || isUG || isRM;
-          });
-
-          // Always ensure finishedGoods and rawMaterials have options (fallback to data if none match)
-          const validBomItems = bomSelectableItems.length > 0 ? bomSelectableItems : data;
-          setFinishedGoods(validBomItems);
-          setRawMaterials(validBomItems);
+          const allItems = data.filter(Boolean);
+          setItems(allItems);
+          // Load all items (FG, UG, BOP, RM, and any other types) for both parent selection and raw material selection
+          setFinishedGoods(allItems);
+          setRawMaterials(allItems);
         }
       } catch (error) {
         console.error('Error fetching items:', error);
